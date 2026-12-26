@@ -1,0 +1,3676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Guptaji Cafe (G+2) — Interactive 3D Coordination Model v2.5</title>
+<meta name="description" content="Interactive 3D architectural model of Guptaji Cafe (G+2), Shukrawar Peth, Pune. Tap, drag, zoom, explore floors, and toggle Day/Night lighting.">
+<meta name="theme-color" content="#dbe7f3">
+<meta property="og:title" content="Guptaji Cafe (G+2) — Interactive 3D Model">
+<meta property="og:description" content="Open directly in your browser to explore the G+2 cafe 3D model, floor plans, dimensions, and Day/Night view.">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --bg-app: #dbe7f3;
+    --panel-bg: rgba(255, 255, 255, 0.92);
+    --panel-border: rgba(15, 23, 42, 0.11);
+    --text-main: #0f172a;
+    --text-sub: #475569;
+    --pill-bg: #f1f5f9;
+    --accent: #1d4ed8;
+    --accent-soft: #dbeafe;
+    --verified: #15803d;
+    --verified-bg: #dcfce7;
+    --assumed: #b45309;
+    --assumed-bg: #fef3c7;
+    --unconfirmed: #6d28d9;
+    --unconfirmed-bg: #ede9fe;
+    --unknown: #b91c1c;
+    --unknown-bg: #fee2e2;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.15);
+    --radius: 14px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  body.night-ui {
+    --bg-app: #0b1324;
+    --panel-bg: rgba(15, 23, 42, 0.88);
+    --panel-border: rgba(148, 163, 184, 0.22);
+    --text-main: #f8fafc;
+    --text-sub: #94a3b8;
+    --pill-bg: rgba(30, 41, 59, 0.92);
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-app);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    color: var(--text-main);
+    touch-action: none;
+  }
+
+  #viewport {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    touch-action: none;
+  }
+
+  #label-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    overflow: hidden;
+  }
+
+  .scene-label {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(15, 23, 42, 0.82);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.22);
+    border: 1px solid rgba(255,255,255,0.2);
+    transition: opacity 0.14s ease;
+  }
+  .scene-label.dim-label {
+    background: rgba(255, 255, 255, 0.95);
+    color: #0f172a;
+    border: 1px solid #334155;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+  }
+  .scene-label.dim-total {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #475569;
+    font-size: 10.5px;
+    padding: 3px 7px;
+  }
+  .scene-label.dim-wall {
+    background: rgba(241, 245, 249, 0.94);
+    color: #334155;
+    border: 1px solid #64748b;
+    font-size: 9.5px;
+    padding: 1px 4px;
+  }
+  .scene-label.assumed-label {
+    background: rgba(180, 83, 9, 0.94);
+    color: #fffbeb;
+    border-color: #fde68a;
+  }
+
+  /* Loading & Error Overlay */
+  #status-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: linear-gradient(160deg, #f8fafc 0%, #e2e8f0 100%);
+    color: #0f172a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    transition: opacity 0.35s ease;
+  }
+  #status-overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .spinner {
+    width: 44px;
+    height: 44px;
+    border: 4px solid #cbd5e1;
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.85s linear infinite;
+    margin-bottom: 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #status-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  #status-msg { font-size: 13px; color: #475569; max-width: 360px; line-height: 1.5; }
+
+  /* Top Header Bar */
+  .top-bar {
+    position: fixed;
+    top: calc(10px + var(--safe-top));
+    left: 10px;
+    right: 10px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .brand-pill {
+    pointer-events: auto;
+    background: var(--panel-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border);
+    box-shadow: var(--shadow);
+    border-radius: var(--radius);
+    padding: 7px 12px;
+    display: flex;
+    flex-direction: column;
+    max-width: calc(100% - 196px);
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+  .brand-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-sub {
+    font-size: 10px;
+    color: var(--text-sub);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-actions {
+    pointer-events: auto;
+    display: flex;
+    gap: 5px;
+  }
+  .icon-btn {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 9px;
+    border-radius: 12px;
+    border: 1px solid var(--panel-border);
+    background: var(--panel-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--shadow);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.18s ease, color 0.18s ease;
+  }
+  .icon-btn:active { transform: scale(0.95); }
+  .icon-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+  .icon-btn.night-active {
+    background: #f59e0b;
+    color: #0f172a;
+    border-color: #f59e0b;
+  }
+  .icon-btn.audit-active {
+    background: var(--assumed);
+    color: #ffffff;
+    border-color: var(--assumed);
+  }
+
+  /* Right Side Quick Zoom & Fit/Reset Stack */
+  .side-controls {
+    position: fixed;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .side-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--panel-border);
+    background: var(--panel-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: var(--shadow);
+    color: var(--text-main);
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .side-btn.small-txt { font-size: 11px; }
+  .side-btn:active { transform: scale(0.94); }
+
+  /* Axis & Scale HUD */
+  .hud-left {
+    position: fixed;
+    left: 10px;
+    bottom: calc(116px + var(--safe-bottom));
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+  #axis-canvas {
+    width: 64px;
+    height: 64px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(15,23,42,0.12);
+  }
+  .scale-badge {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-main);
+    box-shadow: 0 4px 10px rgba(15,23,42,0.10);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: fit-content;
+  }
+  .scale-bar-line {
+    height: 4px;
+    width: 56px;
+    border-left: 2px solid var(--text-main);
+    border-right: 2px solid var(--text-main);
+    border-bottom: 2px solid var(--text-main);
+  }
+
+  /* Guided Presentation Banner (Hidden unless Client Tour is active) */
+  .tour-card {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + var(--safe-bottom));
+    max-width: 520px;
+    margin: 0 auto;
+    z-index: 30;
+    background: var(--panel-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--panel-border);
+    border-radius: 18px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28);
+    padding: 13px 15px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tour-card.active { display: flex; }
+  .tour-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tour-step-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+  }
+  body.night-ui .tour-step-badge { color: #fbbf24; }
+  .tour-title { font-size: 15px; font-weight: 800; margin-top: 2px; }
+  .tour-desc { font-size: 12.5px; color: var(--text-sub); line-height: 1.45; }
+  .tour-btns { display: flex; gap: 7px; }
+  .tour-btns .pill-btn { flex: 1; }
+
+  /* Bottom Control Dock (One-Hand Reach) */
+  .bottom-dock {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + var(--safe-bottom));
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    pointer-events: none;
+  }
+  .bottom-dock.hidden { display: none; }
+  .disclaimer-strip {
+    align-self: center;
+    background: rgba(15, 23, 42, 0.78);
+    color: #f8fafc;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 11px;
+    border-radius: 999px;
+    letter-spacing: 0.01em;
+    pointer-events: auto;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dock-row {
+    pointer-events: auto;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 6px;
+    background: var(--panel-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    scrollbar-width: none;
+  }
+  .dock-row::-webkit-scrollbar { display: none; }
+
+  .pill-btn {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: var(--pill-bg);
+    color: var(--text-main);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  }
+  .pill-btn:active { transform: scale(0.96); }
+  .pill-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+  }
+  .pill-btn.secondary.active {
+    background: #0f172a;
+    color: #ffffff;
+  }
+  body.night-ui .pill-btn.secondary.active {
+    background: #f59e0b;
+    color: #0f172a;
+  }
+  .dock-divider {
+    flex: 0 0 1px;
+    background: rgba(148, 163, 184, 0.45);
+    margin: 4px 2px;
+  }
+
+  /* Slide-Up Drawers (Always clean high-contrast card) */
+  .drawer {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + var(--safe-bottom));
+    max-height: 76vh;
+    z-index: 40;
+    background: rgba(255, 255, 255, 0.98);
+    color: #0f172a;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    border-radius: 20px;
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.30);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: translateY(115%);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .drawer.open { transform: translateY(0); }
+  .drawer .pill-btn { background: #f1f5f9; color: #0f172a; }
+  .drawer .pill-btn.active { background: #1d4ed8; color: #ffffff; }
+  @media (min-width: 720px) {
+    .drawer {
+      left: auto;
+      width: 410px;
+      right: 16px;
+      bottom: 16px;
+    }
+    .bottom-dock {
+      max-width: 700px;
+      margin: 0 auto;
+    }
+  }
+  .drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  .drawer-title { font-size: 15px; font-weight: 800; }
+  .close-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: none;
+    background: #e2e8f0;
+    color: #0f172a;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .drawer-body {
+    padding: 14px 16px 18px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #475569;
+    margin: 14px 0 8px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  .grid-btns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .grid-btns.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-btns .pill-btn {
+    width: 100%;
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+
+  .toggle-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .toggle-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .toggle-item input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+  }
+
+  .slider-card {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .slider-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .slider-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #92400e;
+    font-size: 12px;
+  }
+  .slider-card input[type="range"] {
+    width: 100%;
+    height: 26px;
+    accent-color: #d97706;
+  }
+
+  /* Inspector Card */
+  .badge {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .badge.VERIFIED { background: var(--verified-bg); color: var(--verified); }
+  .badge.ASSUMED { background: var(--assumed-bg); color: var(--assumed); }
+  .badge.UNCONFIRMED { background: var(--unconfirmed-bg); color: var(--unconfirmed); }
+  .badge.UNKNOWN { background: var(--unknown-bg); color: var(--unknown); }
+
+  .meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 12.5px;
+  }
+  .meta-table td {
+    padding: 7px 4px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: top;
+  }
+  .meta-table td:first-child { color: #475569; font-weight: 600; width: 38%; }
+  .meta-table td:last-child { color: #0f172a; font-weight: 600; }
+
+  .audit-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  .audit-table th, .audit-table td {
+    text-align: left;
+    padding: 6px 5px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .audit-table th { background: #f1f5f9; font-weight: 800; color: #475569; }
+
+  .note-box {
+    background: #f8fafc;
+    border-left: 3px solid var(--accent);
+    padding: 9px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #475569;
+    margin-top: 10px;
+  }
+  .note-box.warn {
+    background: #fffbeb;
+    border-left-color: #d97706;
+    color: #92400e;
+  }
+
+  /* Landscape mobile compactness */
+  @media (max-height: 480px) {
+    .hud-left { bottom: calc(70px + var(--safe-bottom)); }
+    #axis-canvas { width: 48px; height: 48px; }
+    .disclaimer-strip { display: none; }
+    .pill-btn { min-height: 34px; font-size: 11.5px; padding: 0 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="viewport"></div>
+<div id="label-layer"></div>
+
+<!-- Loading / Error Screen -->
+<div id="status-overlay">
+  <div class="spinner" id="status-spinner"></div>
+  <div id="status-title">Loading Guptaji Cafe 3D Model v2.5…</div>
+  <div id="status-msg">Building parametric G+2 geometry, crystal glass facades, cafe interior detailing, and Day/Night lighting.</div>
+</div>
+
+<!-- Top Header (Clean OS Bar) -->
+<div class="top-bar">
+  <div class="brand-pill">
+    <div class="brand-title">Guptaji Cafe — G+2 Coordination Model</div>
+    <div class="brand-sub">Shukrawar Peth, Pune • Drawing R0 (21/07/2026) • Tap any part to inspect</div>
+  </div>
+  <div class="top-actions">
+    <button class="icon-btn" id="btn-night" title="Toggle Day / Night Lighting">🌙</button>
+    <button class="icon-btn" id="btn-audit-mode" title="Toggle Audit Highlighting">Audit</button>
+    <button class="icon-btn" id="btn-manifest" title="Project Manifest & Notes">Info</button>
+    <button class="icon-btn" id="btn-menu" title="Views, Tour, Layers & Heights">☰</button>
+  </div>
+</div>
+
+<!-- Right Quick Controls -->
+<div class="side-controls">
+  <button class="side-btn" id="btn-zoom-in" aria-label="Zoom In">+</button>
+  <button class="side-btn" id="btn-zoom-out" aria-label="Zoom Out">−</button>
+  <button class="side-btn small-txt" id="btn-fit" aria-label="Fit Model">Fit</button>
+  <button class="side-btn small-txt" id="btn-reset" aria-label="Reset View">↻</button>
+</div>
+
+<!-- Left Axis Indicator & Scale Reference -->
+<div class="hud-left">
+  <canvas id="axis-canvas" width="128" height="128"></canvas>
+  <div class="scale-badge">
+    <div class="scale-bar-line"></div>
+    <span id="scale-text">10' (3.05 m) ref</span>
+  </div>
+</div>
+
+<!-- Guided Client Presentation Card (Optional Tour) -->
+<div class="tour-card" id="tour-card">
+  <div class="tour-head">
+    <div>
+      <div class="tour-step-badge" id="tour-step-badge">STEP 1 / 7 • CLIENT PRESENTATION</div>
+      <div class="tour-title" id="tour-title">Front Street Elevation</div>
+    </div>
+    <button class="close-btn" id="btn-tour-exit" aria-label="Exit Tour">×</button>
+  </div>
+  <div class="tour-desc" id="tour-desc">Overview of the G+2 commercial frontage on a 27'-9" wide footprint.</div>
+  <div class="tour-btns">
+    <button class="pill-btn" id="btn-tour-prev">← Prev</button>
+    <button class="pill-btn active" id="btn-tour-next">Next Stop →</button>
+  </div>
+</div>
+
+<!-- Bottom One-Hand Dock (Exact 8 Clean Buttons) -->
+<div class="bottom-dock" id="bottom-dock">
+  <div class="disclaimer-strip" id="disclaimer-strip">
+    Visualisation / Coordination Model • Heights ASSUMED (Not for Construction)
+  </div>
+  <div class="dock-row">
+    <button class="pill-btn active" data-floor="ALL">All G+2</button>
+    <button class="pill-btn" data-floor="GF">GF</button>
+    <button class="pill-btn" data-floor="FF">1st Flr</button>
+    <button class="pill-btn" data-floor="SF">2nd Flr</button>
+    <div class="dock-divider"></div>
+    <button class="pill-btn secondary" id="btn-explode">Explode</button>
+    <button class="pill-btn secondary" id="btn-cutaway">Cutaway</button>
+    <button class="pill-btn secondary" id="btn-dims">Dims</button>
+    <button class="pill-btn secondary active" id="btn-labels">Labels</button>
+    <button class="pill-btn secondary" id="btn-views-quick">Views</button>
+  </div>
+</div>
+
+<!-- Controls / Views / Layers / Heights Drawer -->
+<div class="drawer" id="drawer-menu">
+  <div class="drawer-header">
+    <div class="drawer-title">Views, Presentation, Layers &amp; Heights</div>
+    <button class="close-btn" data-close="drawer-menu">×</button>
+  </div>
+  <div class="drawer-body">
+    <div class="section-label">Client Presentation Modes</div>
+    <div class="grid-btns cols-2" style="margin-bottom:8px;">
+      <button class="pill-btn active" id="btn-start-tour">▶ Start Client Tour</button>
+      <button class="pill-btn" id="btn-autorotate">⟳ Auto-Orbit: Off</button>
+    </div>
+    <div class="grid-btns cols-2">
+      <button class="pill-btn" id="btn-menu-day">☀ Daylight View</button>
+      <button class="pill-btn" id="btn-menu-night">🌙 Evening / Night</button>
+    </div>
+
+    <div class="section-label">Camera Presets</div>
+    <div class="grid-btns">
+      <button class="pill-btn" data-view="iso">Isometric</button>
+      <button class="pill-btn" data-view="front">Front</button>
+      <button class="pill-btn" data-view="back">Back</button>
+      <button class="pill-btn" data-view="left">Left</button>
+      <button class="pill-btn" data-view="right">Right</button>
+      <button class="pill-btn" data-view="top">Top Plan</button>
+    </div>
+
+    <div class="section-label">Element Layers</div>
+    <div class="toggle-list">
+      <label class="toggle-item"><span>Structure (RCC Columns, Slabs &amp; I-Beams)</span><input type="checkbox" data-layer="structure" checked></label>
+      <label class="toggle-item"><span>Walls &amp; Partitions (9&quot; Brick/Plaster)</span><input type="checkbox" data-layer="walls" checked></label>
+      <label class="toggle-item"><span>Crystal Glass Facade, Mullions &amp; Doors</span><input type="checkbox" data-layer="openings" checked></label>
+      <label class="toggle-item"><span>Spiral Staircase &amp; Safety Grilling</span><input type="checkbox" data-layer="circulation" checked></label>
+      <label class="toggle-item"><span>Floor Entry &amp; Stair Flow Arrows</span><input type="checkbox" data-layer="arrows" checked></label>
+      <label class="toggle-item"><span>Cafe Seating, Wood Tables &amp; Tableware</span><input type="checkbox" data-layer="furniture" checked></label>
+      <label class="toggle-item"><span>Display Showcase, Live Stalls &amp; W.C.</span><input type="checkbox" data-layer="equipment" checked></label>
+      <label class="toggle-item"><span>Staff &amp; Scale Figures (Styling Ref)</span><input type="checkbox" data-layer="people" checked></label>
+      <label class="toggle-item"><span>Interior Pendant Lamps &amp; Downlights</span><input type="checkbox" data-layer="lighting" checked></label>
+      <label class="toggle-item"><span>Site (Veranda, Footpath, Planters &amp; ENT)</span><input type="checkbox" data-layer="site" checked></label>
+      <label class="toggle-item"><span>ACP Signage Fascia (Provisional)</span><input type="checkbox" data-layer="signage" checked></label>
+      <label class="toggle-item"><span>Roof Slab &amp; Parapet (Provisional)</span><input type="checkbox" data-layer="roof" checked></label>
+      <label class="toggle-item"><span>Zone Labels</span><input type="checkbox" data-layer="annotations" checked></label>
+      <label class="toggle-item"><span>Reference Grid &amp; Ground XYZ Axes</span><input type="checkbox" data-layer="grid" checked></label>
+    </div>
+
+    <div class="section-label">Editable Provisional Heights (ASSUMED — NOT FOR CONSTRUCTION)</div>
+    <div class="note-box warn" style="margin-top:0; margin-bottom:10px;">
+      Floor heights and slab thickness are missing from the source drawings. Adjust them live here once confirmed on site.
+    </div>
+
+    <div class="slider-card">
+      <div class="slider-top">
+        <span>Ground Floor Height (GF → 1F)</span>
+        <span class="slider-val" id="val-gf-h">10'-0" (3.05 m)</span>
+      </div>
+      <input type="range" id="slider-gf-h" min="8" max="14" step="0.5" value="10">
+    </div>
+
+    <div class="slider-card">
+      <div class="slider-top">
+        <span>1st Floor Height (1F → 2F)</span>
+        <span class="slider-val" id="val-ff-h">10'-0" (3.05 m)</span>
+      </div>
+      <input type="range" id="slider-ff-h" min="8" max="14" step="0.5" value="10">
+    </div>
+
+    <div class="slider-card">
+      <div class="slider-top">
+        <span>2nd Floor Height (2F → Roof)</span>
+        <span class="slider-val" id="val-sf-h">10'-0" (3.05 m)</span>
+      </div>
+      <input type="range" id="slider-sf-h" min="8" max="14" step="0.5" value="10">
+    </div>
+
+    <div class="slider-card">
+      <div class="slider-top">
+        <span>RCC Slab-on-Deck Thickness</span>
+        <span class="slider-val" id="val-slab-t">0'-6" (152 mm)</span>
+      </div>
+      <input type="range" id="slider-slab-t" min="0.3333" max="0.75" step="0.083333" value="0.5">
+    </div>
+  </div>
+</div>
+
+<!-- Element Inspector Drawer -->
+<div class="drawer" id="drawer-inspector">
+  <div class="drawer-header">
+    <div class="drawer-title" id="insp-title">Element Inspector</div>
+    <button class="close-btn" data-close="drawer-inspector">×</button>
+  </div>
+  <div class="drawer-body" id="insp-body">
+    <div class="note-box">Tap any building element in the 3D scene to highlight it in golden-yellow and inspect its ID, dimensions, source reference, and verification status.</div>
+  </div>
+</div>
+
+<!-- Model Manifest & Engineering Audit Drawer -->
+<div class="drawer" id="drawer-manifest">
+  <div class="drawer-header">
+    <div class="drawer-title">Model Manifest &amp; Source Audit</div>
+    <button class="close-btn" data-close="drawer-manifest">×</button>
+  </div>
+  <div class="drawer-body" id="manifest-body"></div>
+</div>
+
+<script>
+/* ============================================================================
+   1. MODEL MANIFEST — SINGLE SOURCE OF TRUTH (DATA-DRIVEN PARAMETRIC SPEC)
+   Exact unit conversions: 1 ft = 0.3048 m, 1 in = 0.0254 m
+   Coordinate System: X = plan width (left -> right), Y = vertical up, Z = plan depth (rear -> front)
+   Origin (0, 0, 0): Outer rear-left corner at Finished Ground Floor Level (GF FFL)
+============================================================================ */
+const FT_TO_M = 0.3048;
+const ft = (v) => v * FT_TO_M;
+
+function fmtFtIn(feetVal) {
+  const neg = feetVal < 0 ? '-' : '';
+  const absFt = Math.abs(feetVal);
+  let wholeFt = Math.floor(absFt + 1e-6);
+  let remIn = Math.round((absFt - wholeFt) * 12);
+  if (remIn === 12) { wholeFt += 1; remIn = 0; }
+  return `${neg}${wholeFt}'-${remIn}"`;
+}
+
+function fmtDual(feetVal) {
+  return `${fmtFtIn(feetVal)} (${(feetVal * FT_TO_M).toFixed(2)} m)`;
+}
+
+const MODEL_MANIFEST = {
+  project: {
+    name: "Proposed Guptaji Cafe (G+2 Shop Renovation)",
+    client: "Mr. Vishal Gupta",
+    location: "Shukrawar Peth, Pune",
+    drawingRef: "CAFE FURNITURE LAYOUT (ALL FLOOR) — Rev R0, Date 21/07/2026, Scale N.T.S.",
+    designers: "Dattatray D. Powar / Dnyaneshwar A. Patil (Interior Designer)",
+    scopeRef: "Quotation Ref. 048/12/26 (26/12/26) — Structural & Civil Spec Only",
+    modelType: "Visualisation / Coordination Model (NOT BIM, NOT for Construction)",
+    revision: "v2.5 — Fixed GF Showcase Tray Overhang, Precision Circular Stairwell & Landing Junction, Cleaner 1F Bistro Spacing & One-Tap Labels Button"
+  },
+  coordinates: {
+    unitsDisplay: "Feet/Inches (primary per Drawing Note 1) & Meters (exact conversion)",
+    convention: "X = Plan Width (Left to Right), Y = Vertical Up, Z = Plan Depth (Rear to Front)",
+    origin: "(0, 0, 0) at Outer Rear-Left Corner on Ground Floor Finished Surface (GF FFL)"
+  },
+  planX: {
+    leftBayOuterToMidWall: 7.0,     // VERIFIED: 7'
+    midWallOrColWidth: 0.75,        // VERIFIED: 9"
+    mainRightClearBay: 19.25,       // VERIFIED: 19'-3"
+    rightOuterWallThick: 0.75,      // VERIFIED: 9"
+    leftOuterWallThick: 0.75,       // ASSUMED same 9" hatching as rear/right outer walls
+    totalWidth: 27.75,              // 7' + 9" + 19'-3" + 9" = 27'-9" (8.4582 m)
+    midRightColX: 17.0              // ASSUMED — NOT FOR CONSTRUCTION
+  },
+  planZ: {
+    rearOuterWallThick: 0.75,       // VERIFIED: 9"
+    mainHallClearDepth: 9.0,        // VERIFIED: 9'
+    frontColumnBandDepth: 0.75,     // VERIFIED: 9"
+    verandaOrExtendedDepth: 3.0,    // VERIFIED: 3'
+    footpathDepth: 3.75,            // VERIFIED: 3'-9"
+    coreBuildingDepth: 10.5,        // 9" + 9' + 9" = 10'-6" (3.2004 m)
+    enclosedFacadeDepth: 13.5,      // 10'-6" + 3' = 13'-6" (4.1148 m)
+    totalSiteDepth: 17.25           // 13'-6" + 3'-9" = 17'-3" (5.2578 m)
+  },
+  vertical: {
+    gfHeight: 10.0,                 // ASSUMED: 10'-0" floor-to-floor
+    ffHeight: 10.0,                 // ASSUMED: 10'-0" floor-to-floor
+    sfHeight: 10.0,                 // ASSUMED: 10'-0" floor-to-floor
+    slabThickness: 0.5,             // ASSUMED: 6" RCC slab on deck
+    parapetHeight: 3.0,             // ASSUMED: 3'-0" roof parapet
+    footpathStepDown: 0.5,          // ASSUMED: 6" step down from GF FFL
+    gfBeamDepthM: 0.200,            // VERIFIED from Quotation Item 6: 200 mm I-section at Ground Level
+    upperBeamDepthM: 0.150,         // VERIFIED from Quotation Item 6: 150 mm I-section at upper levels
+    beamFlangeWidthM: 0.100,        // ASSUMED (flange width not specified)
+    leftWallEndZ: 4.5,              // ASSUMED from schematic plan stop above spiral stair
+    stairDiameter: 5.8,             // ASSUMED (~5'-10" fit within 6'-3" clear left bay)
+    stairCenterX: 3.85,             // ASSUMED
+    stairCenterZ: 7.75              // ASSUMED
+  },
+  discrepanciesAndUnknowns: [
+    { param: "Building Width (X)", value: "27'-9\" (Drawing) vs 27'-0\" (Quotation)", status: "UNCONFIRMED", source: "Drawing R0 vs Quot. 048/12/26", note: "Drawing chain 7'+9\"+19'-3\"+9\" = 27'-9\"; excluding right 9\" wall = 27'-0\"." },
+    { param: "Building Depth (Z)", value: "13'-6\" to facade (Drawing) vs 12'-6\" (Quotation)", status: "UNCONFIRMED", source: "Drawing R0 vs Quot. 048/12/26", note: "Drawing 9\"+9'+9\"+3' = 13'-6\" (excluding 3'-9\" footpath). Confirm outer vs net dimensions." },
+    { param: "Floor-to-Floor Heights (GF/1F/2F)", value: "10'-0\" default (Editable 8'–14')", status: "ASSUMED", source: "Missing (No Elevation/Section)", note: "UNKNOWN on drawings. Marked provisional; confirm with architect/site." },
+    { param: "RCC Slab-on-Deck Thickness", value: "6\" default (Editable 4\"–9\")", status: "ASSUMED", source: "Quotation Item 7 (spec only)", note: "Slab thickness & deck gauge require structural engineer design." },
+    { param: "Fabrication Steel I-Sections", value: "200 mm (GF) / 150 mm (1F & 2F)", status: "VERIFIED", source: "Quotation Item 6", note: "Section depths verified; flange width, grade & connections require structural drawing." },
+    { param: "Middle-Right Column & Stall X-Pos", value: "Approx. midpoint of 19'-3\" bay", status: "ASSUMED", source: "Drawing R0 (un-dimensioned)", note: "Drawing is N.T.S.; exact X offset must be confirmed on site/structural plan." },
+    { param: "Spiral Staircase Spec", value: "~5'-10\" dia., 16 treads, clockwise UP", status: "ASSUMED", source: "Drawing R0 (schematic)", note: "Exact diameter, rise, going & whether 2F UP arrow continues to terrace are UNCONFIRMED." },
+    { param: "2nd Floor Kitchen Layout", value: "Open Zone Placeholder", status: "UNKNOWN", source: "Drawing R0 ('PROPOSED AREA FOR KITCHEN')", note: "No counters, sinks, or exhaust layout drawn; intentionally left open." },
+    { param: "Underground Water Tank", value: "Not modeled (location/size missing)", status: "UNKNOWN", source: "Quotation Item 1", note: "Location, capacity & slab cover not shown on furniture layout." },
+    { param: "ACP Signage Board & LED Graphics", value: "Provisional fascia concept", status: "ASSUMED", source: "Quotation Item 10", note: "ACP panelling in scope; branding artwork, 3D lettering & LEDs are styling concepts only." },
+    { param: "Tableware, Pendant Lamps & Staff Figures", value: "Visualisation scale props", status: "ASSUMED", source: "Presentation Styling Ref", note: "Included to help client judge spatial scale & dining/staff circulation; toggleable in Layers." }
+  ]
+};
+
+/* ============================================================================
+   2. RESILIENT THREE.JS LOADER (MULTI-CDN FOR ANDROID/IOS/DESKTOP)
+============================================================================ */
+const THREE_CDNS = [
+  "./vendor/three.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+  "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js",
+  "https://unpkg.com/three@0.128.0/build/three.min.js"
+];
+
+function setStatus(title, msg, isError) {
+  document.getElementById("status-title").textContent = title;
+  document.getElementById("status-msg").textContent = msg;
+  document.getElementById("status-spinner").style.display = isError ? "none" : "block";
+}
+
+function safeBootApp() {
+  try {
+    bootApp();
+  } catch (err) {
+    console.error(err);
+    setStatus("3D Initialization Error", String(err && err.message ? err.message : err), true);
+  }
+}
+
+function loadThreeJS(index = 0) {
+  if (window.THREE) { safeBootApp(); return; }
+  if (index >= THREE_CDNS.length) {
+    setStatus(
+      "Could Not Load 3D Engine",
+      "Please check your internet connection and reload this page in Chrome or Safari.",
+      true
+    );
+    return;
+  }
+  const s = document.createElement("script");
+  let settled = false;
+  const timer = setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    s.remove();
+    loadThreeJS(index + 1);
+  }, 8000);
+  s.src = THREE_CDNS[index];
+  s.async = true;
+  s.onload = () => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    if (window.THREE) { safeBootApp(); }
+    else { loadThreeJS(index + 1); }
+  };
+  s.onerror = () => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    loadThreeJS(index + 1);
+  };
+  document.head.appendChild(s);
+}
+
+function checkWebGL() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(window.WebGLRenderingContext && (c.getContext("webgl") || c.getContext("experimental-webgl")));
+  } catch (e) { return false; }
+}
+
+/* ============================================================================
+   3. MOBILE-FIRST TOUCH + MOUSE ORBIT CONTROLLER (WITH AUTO-ORBIT SUPPORT)
+============================================================================ */
+class MobileOrbitController {
+  constructor(camera, domElement, onNeedRender, onUserInteract) {
+    this.camera = camera;
+    this.dom = domElement;
+    this.onNeedRender = onNeedRender;
+    this.onUserInteract = onUserInteract;
+
+    this.target = new THREE.Vector3(4.2, 4.2, 2.2);
+    this.spherical = new THREE.Spherical(16.8, 1.12, 0.50);
+    this.targetSpherical = this.spherical.clone();
+    this.targetCenter = this.target.clone();
+
+    this.minRadius = 2.6;
+    this.maxRadius = 42.0;
+    this.minPhi = 0.08;
+    this.maxPhi = Math.PI * 0.492;
+    this.damping = 0.14;
+    this.animating = false;
+    this.autoRotate = false;
+    this.autoRotateSpeed = 0.0045;
+
+    this.pointers = new Map();
+    this.prevCentroid = null;
+    this.prevPinchDist = null;
+    this.dragDist = 0;
+    this.mouseBtn = -1;
+
+    this._bindEvents();
+    this.update(true);
+  }
+
+  _bindEvents() {
+    const dom = this.dom;
+    dom.addEventListener("pointerdown", (e) => {
+      dom.setPointerCapture(e.pointerId);
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      this.dragDist = 0;
+      this.mouseBtn = e.button;
+      this._resetMultiTouch();
+      if (this.onUserInteract) this.onUserInteract();
+    });
+
+    dom.addEventListener("pointermove", (e) => {
+      if (!this.pointers.has(e.pointerId)) return;
+      const prev = this.pointers.get(e.pointerId);
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      this.dragDist += Math.hypot(dx, dy);
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (this.pointers.size === 1) {
+        if (this.mouseBtn === 2 || e.shiftKey) this.panPixels(dx, dy);
+        else this.orbitPixels(dx, dy);
+      } else if (this.pointers.size === 2) {
+        const pts = Array.from(this.pointers.values());
+        const cx = (pts[0].x + pts[1].x) * 0.5;
+        const cy = (pts[0].y + pts[1].y) * 0.5;
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+
+        if (this.prevCentroid && this.prevPinchDist) {
+          this.panPixels(cx - this.prevCentroid.x, cy - this.prevCentroid.y);
+          const scale = this.prevPinchDist / Math.max(dist, 10);
+          this.zoomFactor(scale);
+        }
+        this.prevCentroid = { x: cx, y: cy };
+        this.prevPinchDist = dist;
+      }
+    });
+
+    const endPtr = (e) => {
+      this.pointers.delete(e.pointerId);
+      this._resetMultiTouch();
+    };
+    dom.addEventListener("pointerup", endPtr);
+    dom.addEventListener("pointercancel", endPtr);
+
+    dom.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      if (this.onUserInteract) this.onUserInteract();
+      this.zoomFactor(e.deltaY > 0 ? 1.10 : 0.91);
+    }, { passive: false });
+
+    dom.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+
+  _resetMultiTouch() {
+    if (this.pointers.size === 2) {
+      const pts = Array.from(this.pointers.values());
+      this.prevCentroid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+      this.prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    } else {
+      this.prevCentroid = null;
+      this.prevPinchDist = null;
+    }
+  }
+
+  orbitPixels(dx, dy) {
+    const speed = 0.0062;
+    this.targetSpherical.theta -= dx * speed;
+    this.targetSpherical.phi = Math.max(this.minPhi, Math.min(this.maxPhi, this.targetSpherical.phi - dy * speed));
+    this._wake();
+  }
+
+  panPixels(dx, dy) {
+    const panScale = this.targetSpherical.radius * 0.00145;
+    const forward = new THREE.Vector3();
+    this.camera.getWorldDirection(forward);
+    const right = new THREE.Vector3().crossVectors(forward, this.camera.up).normalize();
+    const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+
+    this.targetCenter.addScaledVector(right, -dx * panScale);
+    this.targetCenter.addScaledVector(up, dy * panScale);
+    this.targetCenter.y = Math.max(-1.0, Math.min(18.0, this.targetCenter.y));
+    this._wake();
+  }
+
+  zoomFactor(f) {
+    this.targetSpherical.radius = Math.max(this.minRadius, Math.min(this.maxRadius, this.targetSpherical.radius * f));
+    this._wake();
+  }
+
+  setView(radius, phi, theta, center) {
+    this.targetSpherical.set(radius, Math.max(this.minPhi, Math.min(this.maxPhi, phi)), theta);
+    if (center) this.targetCenter.copy(center);
+    this._wake();
+  }
+
+  _wake() {
+    this.animating = true;
+    this.onNeedRender();
+  }
+
+  update(forceInstant = false) {
+    if (this.autoRotate && this.pointers.size === 0) {
+      this.targetSpherical.theta += this.autoRotateSpeed;
+      this.animating = true;
+    }
+    if (forceInstant) {
+      this.spherical.copy(this.targetSpherical);
+      this.target.copy(this.targetCenter);
+    } else {
+      const k = this.damping;
+      this.spherical.radius += (this.targetSpherical.radius - this.spherical.radius) * k;
+      this.spherical.phi += (this.targetSpherical.phi - this.spherical.phi) * k;
+      this.spherical.theta += (this.targetSpherical.theta - this.spherical.theta) * k;
+      this.target.lerp(this.targetCenter, k);
+
+      const err =
+        Math.abs(this.targetSpherical.radius - this.spherical.radius) +
+        Math.abs(this.targetSpherical.phi - this.spherical.phi) +
+        Math.abs(this.targetSpherical.theta - this.spherical.theta) +
+        this.target.distanceTo(this.targetCenter);
+      if (err < 0.0012 && !this.autoRotate) {
+        this.spherical.copy(this.targetSpherical);
+        this.target.copy(this.targetCenter);
+        this.animating = false;
+      }
+    }
+
+    const offset = new THREE.Vector3().setFromSpherical(this.spherical);
+    this.camera.position.copy(this.target).add(offset);
+    this.camera.lookAt(this.target);
+    return this.animating;
+  }
+}
+
+/* ============================================================================
+   4. MAIN 3D ARCHITECTURAL VIEWER APPLICATION
+============================================================================ */
+function bootApp() {
+  if (!checkWebGL()) {
+    setStatus(
+      "WebGL Not Available",
+      "Your browser does not currently support WebGL 3D rendering. Please open this file in Chrome, Safari, or Samsung Internet.",
+      true
+    );
+    return;
+  }
+
+  const viewport = document.getElementById("viewport");
+  const labelLayer = document.getElementById("label-layer");
+  const axisCanvas = document.getElementById("axis-canvas");
+  const axisCtx = axisCanvas.getContext("2d");
+
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  // Renderer with ACESFilmic Tone Mapping for rich architectural realism
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setClearColor(0xdbe7f3, 1);
+  renderer.domElement.addEventListener("webglcontextlost", (ev) => {
+    ev.preventDefault();
+    setStatus("3D Graphics Paused", "Your browser paused WebGL graphics. Please reload the page.", true);
+    document.getElementById("status-overlay").classList.remove("hidden");
+  });
+  viewport.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xdbe7f3);
+  scene.fog = new THREE.Fog(0xdbe7f3, 38, 84);
+
+  const camera = new THREE.PerspectiveCamera(41, window.innerWidth / window.innerHeight, 0.1, 150);
+
+  // ---------------------------------------------------------
+  // Architectural Lighting Rig (Day + Night Dynamic System)
+  // ---------------------------------------------------------
+  const hemiLight = new THREE.HemisphereLight(0xf5f9ff, 0x9e9588, 0.82);
+  hemiLight.position.set(0, 26, 0);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfff4e0, 1.15);
+  sunLight.position.set(-12, 24, 19); // Warm diagonal front-left architectural key sun
+  sunLight.castShadow = true;
+  const shadowRes = isMobile ? 1024 : 2048;
+  sunLight.shadow.mapSize.width = shadowRes;
+  sunLight.shadow.mapSize.height = shadowRes;
+  sunLight.shadow.camera.near = 4;
+  sunLight.shadow.camera.far = 62;
+  const sd = 11.5;
+  sunLight.shadow.camera.left = -sd;
+  sunLight.shadow.camera.right = sd;
+  sunLight.shadow.camera.top = sd;
+  sunLight.shadow.camera.bottom = -sd;
+  sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.normalBias = 0.025;
+  scene.add(sunLight);
+
+  const fillLight = new THREE.DirectionalLight(0xcfe4ff, 0.42);
+  fillLight.position.set(16, 11, -12);
+  scene.add(fillLight);
+
+  // Dynamic Interior & Facade Night PointLights (5 strategic lights -> butter-smooth mobile FPS)
+  const interiorLights = {
+    gfHall: new THREE.PointLight(0xffb86c, 0, 11, 1.5),
+    gfFront: new THREE.PointLight(0xffc985, 0, 10, 1.5),
+    ffLeft: new THREE.PointLight(0xffb86c, 0, 11, 1.5),
+    ffRight: new THREE.PointLight(0xffb86c, 0, 11, 1.5),
+    sfKitchen: new THREE.PointLight(0xfff1dc, 0, 11, 1.5)
+  };
+  Object.values(interiorLights).forEach(l => scene.add(l));
+
+  // State
+  const state = {
+    activeFloor: "ALL",
+    nightMode: false,
+    exploded: false,
+    explodeProgress: 0,
+    explodeTarget: 0,
+    cutaway: false,
+    auditMode: false,
+    showDims: false,
+    tourActive: false,
+    tourIndex: 0,
+    selectedGroup: null,
+    layers: {
+      structure: true,
+      walls: true,
+      openings: true,
+      circulation: true,
+      arrows: true,
+      furniture: true,
+      equipment: true,
+      people: true,
+      lighting: true,
+      site: true,
+      signage: true,
+      roof: true,
+      annotations: true,
+      grid: true
+    }
+  };
+
+  let rafPending = false;
+  function requestRender() {
+    if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(renderLoop);
+    }
+  }
+
+  const controls = new MobileOrbitController(camera, renderer.domElement, requestRender, () => {
+    if (controls.autoRotate) {
+      controls.autoRotate = false;
+      updateAutoRotateBtn();
+    }
+  });
+
+  /* --------------------------------------------------------------------------
+     High-Craft Procedural Architectural Textures (Zero External Images)
+  -------------------------------------------------------------------------- */
+  function makeTileTexture(bgColor, lineColor, diag = false, subtleNoise = true) {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, 256, 256);
+    if (subtleNoise) {
+      for (let i = 0; i < 450; i++) {
+        ctx.fillStyle = i % 2 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.03)";
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 4, 4);
+      }
+    }
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2;
+    if (diag) {
+      for (let i = -256; i <= 512; i += 48) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 256, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(i, 256); ctx.lineTo(i + 256, 0); ctx.stroke();
+      }
+    } else {
+      for (let i = 0; i <= 256; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function makeWoodTexture(base = "#9c6234", grain = "#7a4922") {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = grain;
+    for (let y = 0; y < 256; y += 5) {
+      ctx.lineWidth = 1 + (y % 3) * 0.6;
+      ctx.globalAlpha = 0.25 + (y % 5) * 0.06;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(85, y + Math.sin(y * 0.15) * 4, 170, y - Math.cos(y * 0.12) * 4, 256, y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function makeHerringboneTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#b8b3ac";
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = "#8a847d";
+    ctx.lineWidth = 2;
+    const step = 32;
+    for (let y = -64; y < 320; y += step) {
+      for (let x = -64; x < 320; x += step * 2) {
+        ctx.fillStyle = (x + y) % 64 === 0 ? "#c0bbb4" : "#b2ada6";
+        ctx.fillRect(x, y, step, step / 2);
+        ctx.strokeRect(x, y, step, step / 2);
+        ctx.fillStyle = (x + y) % 64 === 0 ? "#b5afa8" : "#c4bfb8";
+        ctx.fillRect(x + step, y + step / 2, step / 2, step);
+        ctx.strokeRect(x + step, y + step / 2, step / 2, step);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 1.5);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // Premium Heritage-Modern Indian Cafe ACP Signboard (Day Texture + Night Backlit Emissive Map)
+  function makeSignageTextures() {
+    const W = 1280, H = 224;
+    // Diffuse Map
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+    // Rich architectural espresso-maroon brushed ACP gradient
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, "#3b1214");
+    bg.addColorStop(0.5, "#5c1a1b");
+    bg.addColorStop(1, "#3b1214");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    // Subtle vertical ACP panel joint grooves
+    ctx.strokeStyle = "rgba(0,0,0,0.32)";
+    ctx.lineWidth = 3;
+    for (let x = 160; x < W; x += 160) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    // Brushed champagne-gold architectural double frame
+    const goldGrad = ctx.createLinearGradient(0, 0, W, 0);
+    goldGrad.addColorStop(0, "#b8873c");
+    goldGrad.addColorStop(0.5, "#f6d786");
+    goldGrad.addColorStop(1, "#b8873c");
+    ctx.strokeStyle = goldGrad;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(14, 14, W - 28, H - 28);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(24, 24, W - 48, H - 48);
+    // Decorative side diamond accents
+    ctx.fillStyle = "#f6d786";
+    [130, W - 130].forEach(cx => {
+      ctx.beginPath();
+      ctx.moveTo(cx, 84); ctx.lineTo(cx + 16, 100); ctx.lineTo(cx, 116); ctx.lineTo(cx - 16, 100);
+      ctx.closePath(); ctx.fill();
+    });
+    // Main Brand Name (3D Drop Shadow + Champagne Gold)
+    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 4;
+    ctx.fillStyle = "#ffebc0";
+    ctx.font = "800 84px Georgia, 'Times New Roman', serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("GUPTAJI CAFE", W / 2, 98);
+    // Tagline
+    ctx.shadowBlur = 4;
+    ctx.fillStyle = "#f3c778";
+    ctx.font = "600 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+    ctx.fillText("CHAI   •   LIVE CHAAT   •   SNACKS   •   SHUKRAWAR PETH", W / 2, 168);
+
+    // Night Backlit Emissive Mask (Only lettering + gold trim glow warmly at night!)
+    const ce = document.createElement("canvas");
+    ce.width = W; ce.height = H;
+    const ectx = ce.getContext("2d");
+    ectx.fillStyle = "#080202";
+    ectx.fillRect(0, 0, W, H);
+    ectx.strokeStyle = "#b87a24";
+    ectx.lineWidth = 5;
+    ectx.strokeRect(14, 14, W - 28, H - 28);
+    ectx.fillStyle = "#ffd98a";
+    ectx.shadowColor = "#ffae34";
+    ectx.shadowBlur = 22;
+    ectx.font = "800 84px Georgia, 'Times New Roman', serif";
+    ectx.textAlign = "center";
+    ectx.textBaseline = "middle";
+    ectx.fillText("GUPTAJI CAFE", W / 2, 98);
+    ectx.shadowBlur = 10;
+    ectx.fillStyle = "#ffca6e";
+    ectx.font = "600 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+    ectx.fillText("CHAI   •   LIVE CHAAT   •   SNACKS   •   SHUKRAWAR PETH", W / 2, 168);
+
+    const diffTex = new THREE.CanvasTexture(c);
+    diffTex.encoding = THREE.sRGBEncoding;
+    diffTex.anisotropy = 4;
+    const emTex = new THREE.CanvasTexture(ce);
+    emTex.encoding = THREE.sRGBEncoding;
+    return { diffTex, emTex };
+  }
+
+  const texFloorTile = makeTileTexture("#f3ede2", "#d8cebe", false);
+  texFloorTile.repeat.set(8, 4);
+  const texVerandaTile = makeTileTexture("#e4dbcd", "#c4b9a8", true);
+  texVerandaTile.repeat.set(9, 1.5);
+  const texFootpath = makeHerringboneTexture();
+  const texWood = makeWoodTexture("#9e6334", "#71411d");
+  const texDarkWood = makeWoodTexture("#5c3a21", "#3e2514");
+  const { diffTex: texSignDiff, emTex: texSignEm } = makeSignageTextures();
+
+  // Shared Architectural Materials (Crystal-clear glass, realistic wood, warm metals)
+  const MAT = {
+    wall: new THREE.MeshStandardMaterial({ color: 0xf0eae0, roughness: 0.86, metalness: 0.02 }),
+    partition: new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.88, metalness: 0.02 }),
+    slab: new THREE.MeshStandardMaterial({ color: 0xc2c8cf, roughness: 0.85 }),
+    slabTrim: new THREE.MeshStandardMaterial({ color: 0x3f2e26, roughness: 0.55, metalness: 0.25 }),
+    floorTile: new THREE.MeshStandardMaterial({ map: texFloorTile, roughness: 0.45, metalness: 0.04 }),
+    floorKitchen: new THREE.MeshStandardMaterial({ color: 0xd5dade, roughness: 0.82 }),
+    veranda: new THREE.MeshStandardMaterial({ map: texVerandaTile, roughness: 0.65 }),
+    footpath: new THREE.MeshStandardMaterial({ map: texFootpath, roughness: 0.88 }),
+    streetGround: new THREE.MeshStandardMaterial({ color: 0xcbd5df, roughness: 0.96 }),
+    rccCol: new THREE.MeshStandardMaterial({ color: 0x89929d, roughness: 0.78 }),
+    steel200: new THREE.MeshStandardMaterial({ color: 0x2d3748, roughness: 0.40, metalness: 0.72 }),
+    steel150: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.40, metalness: 0.72 }),
+    // CRYSTAL CLEAR ARCHITECTURAL GLASS (True transparent glass, never opaque black!)
+    glassFacade: new THREE.MeshPhysicalMaterial({
+      color: 0xc8ecfa, transparent: true, opacity: 0.22, roughness: 0.06, metalness: 0.10,
+      reflectivity: 0.9, depthWrite: false, side: THREE.DoubleSide
+    }),
+    glassShowcase: new THREE.MeshPhysicalMaterial({
+      color: 0xdff6ff, transparent: true, opacity: 0.20, roughness: 0.05, metalness: 0.08,
+      reflectivity: 0.92, depthWrite: false, side: THREE.DoubleSide
+    }),
+    // High-Visibility Floor Circulation Arrows (Vibrant Emerald-Green + Dark Outline + Sky-Blue UP Path)
+    arrowEntry: new THREE.MeshStandardMaterial({
+      color: 0x00c896, emissive: new THREE.Color(0x009e75), emissiveIntensity: 0.35,
+      roughness: 0.32, metalness: 0.05, side: THREE.DoubleSide
+    }),
+    arrowUpPath: new THREE.MeshStandardMaterial({
+      color: 0x0284c7, emissive: new THREE.Color(0x0369a1), emissiveIntensity: 0.32,
+      roughness: 0.32, metalness: 0.05, side: THREE.DoubleSide
+    }),
+    arrowBorder: new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide }),
+    mullion: new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.38, metalness: 0.62 }),
+    chrome: new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.22, metalness: 0.88 }),
+    brass: new THREE.MeshStandardMaterial({ color: 0xd4a243, roughness: 0.28, metalness: 0.82 }),
+    // Rich Cafe Furniture & Tableware Materials
+    woodTable: new THREE.MeshStandardMaterial({ map: texWood, roughness: 0.45, metalness: 0.04 }),
+    darkWood: new THREE.MeshStandardMaterial({ map: texDarkWood, roughness: 0.55, metalness: 0.05 }),
+    chairLeather: new THREE.MeshStandardMaterial({ color: 0x8c3b20, roughness: 0.58, metalness: 0.04 }),
+    boothLeather: new THREE.MeshStandardMaterial({ color: 0x6f2a1d, roughness: 0.62, metalness: 0.04 }),
+    darkMetal: new THREE.MeshStandardMaterial({ color: 0x1f252d, roughness: 0.42, metalness: 0.65 }),
+    counterFront: new THREE.MeshStandardMaterial({ color: 0x3b2c25, roughness: 0.52, metalness: 0.1 }),
+    counterSS: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.82 }),
+    graniteTop: new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.25, metalness: 0.18 }),
+    stairSteel: new THREE.MeshStandardMaterial({ color: 0x2f3844, roughness: 0.42, metalness: 0.68 }),
+    stairTread: new THREE.MeshStandardMaterial({ color: 0x5c6876, roughness: 0.52, metalness: 0.48 }),
+    ceramic: new THREE.MeshStandardMaterial({ color: 0xfafaf8, roughness: 0.18 }),
+    sauceRed: new THREE.MeshStandardMaterial({ color: 0xb92b27, roughness: 0.22 }),
+    sauceGold: new THREE.MeshStandardMaterial({ color: 0xc48a1c, roughness: 0.25 }),
+    snackGolden: new THREE.MeshStandardMaterial({ color: 0xc87d2e, roughness: 0.72 }),
+    doorWood: new THREE.MeshStandardMaterial({ map: texDarkWood, roughness: 0.52 }),
+    shutterSteel: new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.48, metalness: 0.55 }),
+    // Architectural Scale Figure Materials (Tasteful neutral maquette + apron accent)
+    figSkin: new THREE.MeshStandardMaterial({ color: 0xc99c7c, roughness: 0.72 }),
+    figHair: new THREE.MeshStandardMaterial({ color: 0x231f20, roughness: 0.82 }),
+    figShirtWhite: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.78 }),
+    figApronMaroon: new THREE.MeshStandardMaterial({ color: 0x7a2021, roughness: 0.75 }),
+    figPants: new THREE.MeshStandardMaterial({ color: 0x2d3748, roughness: 0.85 }),
+    figGuestA: new THREE.MeshStandardMaterial({ color: 0x335c67, roughness: 0.78 }),
+    figGuestB: new THREE.MeshStandardMaterial({ color: 0x6b5b4d, roughness: 0.78 }),
+    // Lighting & Signage
+    lampShade: new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.42, metalness: 0.55, side: THREE.DoubleSide }),
+    lampBulb: new THREE.MeshStandardMaterial({ color: 0xfff5db, emissive: new THREE.Color(0xffb84d), emissiveIntensity: 0.35, roughness: 0.2 }),
+    ledStrip: new THREE.MeshStandardMaterial({ color: 0xffe8ba, emissive: new THREE.Color(0xffb44c), emissiveIntensity: 0.15, roughness: 0.3 }),
+    acpFace: new THREE.MeshStandardMaterial({ map: texSignDiff, emissive: new THREE.Color(0xffffff), emissiveMap: texSignEm, emissiveIntensity: 0.08, roughness: 0.32, metalness: 0.25 }),
+    acpSide: new THREE.MeshStandardMaterial({ color: 0x2b1113, roughness: 0.42, metalness: 0.4 }),
+    planterPot: new THREE.MeshStandardMaterial({ color: 0x4b443e, roughness: 0.78 }),
+    foliage: new THREE.MeshStandardMaterial({ color: 0x3c6e47, roughness: 0.85 }),
+    // Audit & Selection Highlight (Crisp Golden-Yellow per User Feedback #10!)
+    assumedAudit: new THREE.MeshStandardMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.74, roughness: 0.4 }),
+    highlight: new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.42, roughness: 0.30 }),
+    edgeLine: new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.32 }),
+    kitchenZoneLine: new THREE.LineBasicMaterial({ color: 0xd97706 }),
+    dimLine: new THREE.LineBasicMaterial({ color: 0x1e293b }),
+    dimLineNight: new THREE.LineBasicMaterial({ color: 0xe2e8f0 })
+  };
+
+  // Scene Root Groups
+  const buildingRoot = new THREE.Group();
+  scene.add(buildingRoot);
+
+  const floorGroups = {
+    SITE: new THREE.Group(),
+    GF: new THREE.Group(),
+    FF: new THREE.Group(),
+    SF: new THREE.Group(),
+    ROOF: new THREE.Group(),
+    DIMS_ALL: new THREE.Group(),
+    DIMS_GF: new THREE.Group(),
+    DIMS_FF: new THREE.Group(),
+    DIMS_SF: new THREE.Group(),
+    GRID: new THREE.Group()
+  };
+  Object.values(floorGroups).forEach(g => buildingRoot.add(g));
+
+  let interactableObjects = [];
+  let labelRecords = [];
+  let allTaggedMeshes = [];
+
+  /* --------------------------------------------------------------------------
+     Reusable Parametric Element Builders
+  -------------------------------------------------------------------------- */
+  function registerElement(obj, meta) {
+    obj.userData = Object.assign({
+      id: "ELEM",
+      label: "Element",
+      category: "structure",
+      floor: "GF",
+      dimensions: "-",
+      source: "Drawing R0",
+      status: "VERIFIED",
+      note: ""
+    }, meta);
+    obj.userData._rootGroup = obj;
+    obj.traverse((child) => {
+      if (child.isMesh) {
+        child.userData = obj.userData;
+        // CRITICAL: store original material directly on each mesh so multi-material groups never overwrite each other!
+        child._origMat = child.material;
+        interactableObjects.push(child);
+        allTaggedMeshes.push(child);
+      }
+    });
+    return obj;
+  }
+
+  function addBox(parent, x0Ft, y0Ft, z0Ft, wFt, hFt, dFt, material, meta, withEdges = false) {
+    const geom = new THREE.BoxGeometry(ft(wFt), ft(hFt), ft(dFt));
+    const mesh = new THREE.Mesh(geom, material);
+    mesh.position.set(ft(x0Ft + wFt / 2), ft(y0Ft + hFt / 2), ft(z0Ft + dFt / 2));
+    mesh.castShadow = !material.transparent;
+    mesh.receiveShadow = true;
+    if (withEdges) {
+      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geom), MAT.edgeLine));
+    }
+    parent.add(mesh);
+    return registerElement(mesh, meta);
+  }
+
+  // Real Flanged Steel I-Section Beam (200 mm GF / 150 mm Upper)
+  function addIBeam(parent, x0Ft, x1Ft, yTopFt, z0Ft, z1Ft, depthM, flangeM, material, meta) {
+    const group = new THREE.Group();
+    const lenX = ft(Math.abs(x1Ft - x0Ft));
+    const lenZ = ft(Math.abs(z1Ft - z0Ft));
+    const alongX = lenX >= lenZ;
+    const span = alongX ? lenX : lenZ;
+    const flangeT = 0.016, webT = 0.012;
+    const webH = Math.max(0.04, depthM - 2 * flangeT);
+
+    const topF = new THREE.Mesh(new THREE.BoxGeometry(alongX ? span : flangeM, flangeT, alongX ? flangeM : span), material);
+    const botF = new THREE.Mesh(new THREE.BoxGeometry(alongX ? span : flangeM, flangeT, alongX ? flangeM : span), material);
+    const web  = new THREE.Mesh(new THREE.BoxGeometry(alongX ? span : webT, webH, alongX ? webT : span), material);
+
+    const cy = ft(yTopFt) - depthM / 2;
+    const cx = ft((x0Ft + x1Ft) / 2);
+    const cz = ft((z0Ft + z1Ft) / 2);
+
+    topF.position.set(cx, cy + depthM / 2 - flangeT / 2, cz);
+    botF.position.set(cx, cy - depthM / 2 + flangeT / 2, cz);
+    web.position.set(cx, cy, cz);
+    [topF, botF, web].forEach(m => { m.castShadow = true; m.receiveShadow = true; group.add(m); });
+
+    parent.add(group);
+    return registerElement(group, meta);
+  }
+
+  function addSceneLabel(text, posVec3, floorKey, layerKey, extraClass = "") {
+    const el = document.createElement("div");
+    el.className = "scene-label " + extraClass;
+    el.textContent = text;
+    labelLayer.appendChild(el);
+    labelRecords.push({ el, pos: posVec3, floorKey, layerKey });
+  }
+
+  // Spiral Staircase Builder (270° Clockwise UP: enters at 6 o'clock front -> exits cleanly at 3 o'clock right landing!)
+  // Includes dense vertical safety balusters (2 per tread) + mid-rail + helical top handrail
+  function addSpiralStair(parent, cxFt, yStartFt, czFt, heightFt, diaFt, floorKey, idPrefix) {
+    const group = new THREE.Group();
+    const radius = ft(diaFt / 2);
+    const hM = ft(heightFt);
+    const steps = 16;
+    const stepH = hM / steps;
+    const startAng = Math.PI * 0.52;   // ~6 o'clock (front/entrance side)
+    const sweepAng = Math.PI * 1.48;   // 266° clockwise -> ends right at 3 o'clock (X+, Z=7.75), clear of Column C1!
+
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, hM + 1.05, 16), MAT.stairSteel);
+    pole.position.set(ft(cxFt), ft(yStartFt) + (hM + 1.05) / 2, ft(czFt));
+    pole.castShadow = true;
+    group.add(pole);
+
+    const topRailPts = [];
+    const midRailPts = [];
+    for (let i = 0; i < steps; i++) {
+      const ang = startAng + (i / (steps - 1)) * sweepAng;
+      const y = ft(yStartFt) + (i + 1) * stepH;
+
+      const tread = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.94, 0.044, 0.30), MAT.stairTread);
+      tread.position.set(ft(cxFt) + Math.cos(ang) * (radius * 0.48), y - 0.022, ft(czFt) + Math.sin(ang) * (radius * 0.48));
+      tread.rotation.y = -ang;
+      tread.castShadow = true; tread.receiveShadow = true;
+      group.add(tread);
+
+      // Two closely spaced vertical safety balusters per tread so nobody can slip through
+      [0, 0.5].forEach(sub => {
+        const bAng = ang + (sub * sweepAng) / steps;
+        const bY = y + sub * stepH * 0.5;
+        const px = ft(cxFt) + Math.cos(bAng) * (radius * 0.93);
+        const pz = ft(czFt) + Math.sin(bAng) * (radius * 0.93);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 1.02, 8), MAT.stairSteel);
+        post.position.set(px, bY + 0.51, pz);
+        group.add(post);
+        if (sub === 0) {
+          topRailPts.push(new THREE.Vector3(px, y + 1.02, pz));
+          midRailPts.push(new THREE.Vector3(px, y + 0.52, pz));
+        }
+      });
+    }
+
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(topRailPts), 40, 0.024, 8, false), MAT.stairSteel));
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(midRailPts), 40, 0.014, 8, false), MAT.stairSteel));
+
+    parent.add(group);
+    return registerElement(group, {
+      id: `${idPrefix}-STAIR-001`,
+      label: `Spiral Staircase (${floorKey} UP — with Safety Balusters)`,
+      category: "circulation",
+      floor: floorKey,
+      dimensions: `Dia ${fmtDual(diaFt)} × Rise ${fmtDual(heightFt)} (16 treads, 270° CW)`,
+      source: "Drawing R0 (Schematic, N.T.S.)",
+      status: "ASSUMED",
+      note: "Enters at front (6 o'clock) & exits clockwise at right (3 o'clock) clear of Column C1; safety balusters added, exact rise/going ASSUMED."
+    });
+  }
+
+  // Precision Curved MS Safety Grilling hugging the Circular Stairwell Opening (Fall Protection + Clean 3'-0" Landing Gate!)
+  function addStairwellGrilling(parent, yFloorFt, floorKey, hasUpEntryGate) {
+    const g = new THREE.Group();
+    const V = MODEL_MANIFEST.vertical;
+    const cxM = ft(V.stairCenterX), czM = ft(V.stairCenterZ);
+    const rM = ft(V.stairDiameter / 2 + 0.16);
+    const hM = ft(3.5); // 3'-6" (1.07 m) fall protection height
+    const y0 = ft(yFloorFt);
+
+    // Angles in XZ where 0 = 3 o'clock (X+ exit gate), PI/2 = 6 o'clock (Z+ front UP gate), PI = 9 o'clock (X-), 3*PI/2 = 12 o'clock (Z-)
+    function addArcGrill(aStart, aEnd) {
+      const span = aEnd - aStart;
+      if (span <= 0.05) return;
+      const segs = Math.max(4, Math.ceil((span * rM) / 0.12)); // vertical picket every ~4.5"
+      const topPts = [], midPts = [], botPts = [];
+      for (let i = 0; i <= segs; i++) {
+        const a = aStart + (i / segs) * span;
+        const px = cxM + Math.cos(a) * rM;
+        const pz = czM + Math.sin(a) * rM;
+        topPts.push(new THREE.Vector3(px, y0 + hM, pz));
+        midPts.push(new THREE.Vector3(px, y0 + hM * 0.52, pz));
+        botPts.push(new THREE.Vector3(px, y0 + 0.09, pz));
+
+        const isEnd = (i === 0 || i === segs);
+        const post = new THREE.Mesh(
+          isEnd ? new THREE.BoxGeometry(0.048, hM, 0.048) : new THREE.CylinderGeometry(0.009, 0.009, hM - 0.09, 6),
+          MAT.stairSteel
+        );
+        post.position.set(px, y0 + (isEnd ? hM / 2 : hM / 2 + 0.04), pz);
+        if (isEnd) post.castShadow = true;
+        g.add(post);
+      }
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(topPts), segs * 2, 0.022, 8, false), MAT.stairSteel));
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(midPts), segs * 2, 0.012, 6, false), MAT.stairSteel));
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(botPts), segs * 2, 0.012, 6, false), MAT.stairSteel));
+    }
+
+    // 3 o'clock landing gate spans angle [-0.46, +0.46] (~2'-10" wide right at the flush landing junction!)
+    if (hasUpEntryGate) {
+      // 1F also leaves a ~2'-6" front gate at 6 o'clock [PI*0.36, PI*0.64] for climbing 1F -> 2F
+      addArcGrill(0.46, Math.PI * 0.36);
+      addArcGrill(Math.PI * 0.64, Math.PI * 2 - 0.46);
+    } else {
+      // 2F closes the entire perimeter except the 3 o'clock landing arrival gate!
+      addArcGrill(0.46, Math.PI * 2 - 0.46);
+    }
+
+    parent.add(g);
+    return registerElement(g, {
+      id: `${floorKey}-STAIR-GRILL`,
+      label: `${floorKey} Curved Stairwell Safety Grilling (Fall Protection)`,
+      category: "circulation",
+      floor: floorKey,
+      dimensions: `Height 3'-6" (1.07 m), curved MS pickets @ ~4.5" c/c, flush 3'-0" landing gate`,
+      source: "Safety Coordination Addition (Provisional)",
+      status: "ASSUMED",
+      note: hasUpEntryGate
+        ? "Curved MS safety grilling around the 1F circular stairwell; 3\'-0\" right gate connects directly to the flush landing junction & front gate accesses 1F→2F stairs."
+        : "Curved MS safety grilling around the 2F circular stairwell leaving a flush 3\'-0\" landing exit into Proposed Kitchen Area."
+    });
+  }
+
+  // High-Visibility Floor Circulation Arrow (Emerald Green / Sky-Blue with Crisp Dark Outline)
+  function addFloorFlowArrow(parent, ptsFt, yFloorFt, floorKey, id, label, isUpPath = false) {
+    const g = new THREE.Group();
+    const yM = ft(yFloorFt) + 0.026;
+    const fillMat = isUpPath ? MAT.arrowUpPath : MAT.arrowEntry;
+    const shaftW = 0.22; // ~8.5" wide crisp architectural floor stripe
+    const borderPad = 0.032;
+
+    for (let i = 0; i < ptsFt.length - 1; i++) {
+      const [ax, az] = ptsFt[i];
+      const [bx, bz] = ptsFt[i + 1];
+      const dx = ft(bx - ax), dz = ft(bz - az);
+      const len = Math.hypot(dx, dz);
+      if (len < 0.04) continue;
+      const isLast = i === ptsFt.length - 2;
+      const headLen = isLast ? Math.min(0.42, len * 0.48) : 0;
+      const segLen = Math.max(0.05, len - headLen);
+      const ang = Math.atan2(dx, dz);
+
+      // Shaft center
+      const ux = dx / len, uz = dz / len;
+      const sx = ft(ax) + ux * (segLen / 2);
+      const sz = ft(az) + uz * (segLen / 2);
+
+      // Dark outline border slightly below fill for instant contrast on any floor tile
+      const borderBar = new THREE.Mesh(new THREE.BoxGeometry(shaftW + borderPad * 2, 0.008, segLen + borderPad), MAT.arrowBorder);
+      borderBar.position.set(sx, yM - 0.004, sz);
+      borderBar.rotation.y = ang;
+      g.add(borderBar);
+
+      const fillBar = new THREE.Mesh(new THREE.BoxGeometry(shaftW, 0.012, segLen), fillMat);
+      fillBar.position.set(sx, yM, sz);
+      fillBar.rotation.y = ang;
+      g.add(fillBar);
+
+      // Joint circle at elbows for smooth bends
+      if (i > 0) {
+        const jOut = new THREE.Mesh(new THREE.CylinderGeometry(shaftW / 2 + borderPad, shaftW / 2 + borderPad, 0.008, 14), MAT.arrowBorder);
+        jOut.position.set(ft(ax), yM - 0.004, ft(az));
+        const jIn = new THREE.Mesh(new THREE.CylinderGeometry(shaftW / 2, shaftW / 2, 0.012, 14), fillMat);
+        jIn.position.set(ft(ax), yM, ft(az));
+        g.add(jOut, jIn);
+      }
+
+      // Bold Arrowhead on final segment
+      if (isLast) {
+        const baseX = ft(ax) + ux * segLen;
+        const baseZ = ft(az) + uz * segLen;
+        const headW = shaftW * 2.3;
+
+        const makeTri = (w, l, h, mat, yOff) => {
+          const shape = new THREE.Shape();
+          shape.moveTo(0, l);
+          shape.lineTo(-w / 2, 0);
+          shape.lineTo(w / 2, 0);
+          shape.closePath();
+          const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }), mat);
+          mesh.rotation.x = Math.PI / 2;
+          const wrap = new THREE.Group();
+          wrap.add(mesh);
+          wrap.position.set(baseX, yM + yOff, baseZ);
+          wrap.rotation.y = ang;
+          return wrap;
+        };
+        g.add(makeTri(headW + borderPad * 2.4, headLen + borderPad * 2, 0.008, MAT.arrowBorder, 0.002));
+        g.add(makeTri(headW, headLen, 0.014, fillMat, 0.010));
+      }
+    }
+
+    parent.add(g);
+    return registerElement(g, {
+      id, label,
+      category: "arrows",
+      floor: floorKey,
+      dimensions: "Floor Circulation Path Guide",
+      source: "Circulation & Entry Coordination Diagram",
+      status: "ASSUMED",
+      note: isUpPath
+        ? "Blue floor arrow shows the access path to climb UP to the next storey via the spiral staircase."
+        : "Emerald-green floor arrow shows how customers step off the stairs through the 3\'-0\" landing gate into the floor."
+    });
+  }
+
+  // Realistic Cafe Tableware Cluster (Plates + Condiment/Sauce Bottles + Napkin Caddy)
+  function addTableware(group, cxM, topYM, czM, isFourSeater = true) {
+    // Small central wooden/metal napkin caddy + twin sauce bottles (ketchup & chili/vinegar)
+    const caddy = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.06), MAT.darkWood);
+    caddy.position.set(cxM, topYM + 0.04, czM);
+    group.add(caddy);
+
+    const bRed = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.13, 10), MAT.sauceRed);
+    bRed.position.set(cxM + 0.09, topYM + 0.065, czM - 0.03);
+    const bRedCap = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.03, 8), MAT.ceramic);
+    bRedCap.position.set(cxM + 0.09, topYM + 0.145, czM - 0.03);
+
+    const bGold = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.021, 0.12, 10), MAT.sauceGold);
+    bGold.position.set(cxM - 0.09, topYM + 0.06, czM + 0.03);
+    const bGoldCap = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.013, 0.025, 8), MAT.darkMetal);
+    bGoldCap.position.set(cxM - 0.09, topYM + 0.132, czM + 0.03);
+    group.add(bRed, bRedCap, bGold, bGoldCap);
+
+    // Ceramic Plates placed neatly at seats
+    const plateOffsets = isFourSeater
+      ? [[-0.24, -0.18], [0.24, -0.18], [-0.24, 0.18], [0.24, 0.18]]
+      : [[-0.17, 0.0], [0.17, 0.0]];
+    plateOffsets.forEach(([ox, oz]) => {
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.072, 0.016, 14), MAT.ceramic);
+      plate.position.set(cxM + ox, topYM + 0.008, czM + oz);
+      group.add(plate);
+    });
+  }
+
+  // Refined Modern Cafe Chair (Contoured Seat, Curved Backrest, Sleek 4-Leg Metal Frame)
+  function buildCafeChair() {
+    const ch = new THREE.Group();
+    // Cushioned seat
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.055, 0.40), MAT.chairLeather);
+    seat.position.y = 0.455;
+    seat.castShadow = true; seat.receiveShadow = true;
+    // Slight curved/angled backrest with dual steel uprights
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.24, 0.045), MAT.chairLeather);
+    back.position.set(0, 0.73, -0.185);
+    back.rotation.x = -0.10;
+    back.castShadow = true;
+    [-0.15, 0.15].forEach(lx => {
+      const upright = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.30, 8), MAT.darkMetal);
+      upright.position.set(lx, 0.60, -0.175);
+      upright.rotation.x = -0.08;
+      ch.add(upright);
+    });
+    // 4 sleek angled legs
+    [[-0.17, -0.16], [0.17, -0.16], [-0.17, 0.16], [0.17, 0.16]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.010, 0.45, 8), MAT.darkMetal);
+      leg.position.set(lx, 0.225, lz);
+      ch.add(leg);
+    });
+    ch.add(seat, back);
+    return ch;
+  }
+
+  // Reusable Cafe 4-Seater Dining Set (Wood-Grain Top + Tableware + 4 Refined Chairs)
+  function addTable4(parent, cxFt, yFt, czFt, floorKey, id, label) {
+    const g = new THREE.Group();
+    const tw = 3.2, td = 2.1, th = 2.45;
+    const cxM = ft(cxFt), czM = ft(czFt), topYM = ft(yFt + th) + 0.025;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(ft(tw), 0.05, ft(td)), MAT.woodTable);
+    top.position.set(cxM, ft(yFt + th), czM);
+    top.castShadow = true; top.receiveShadow = true;
+    // Subtle dark wood under-apron
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(ft(tw - 0.18), 0.045, ft(td - 0.18)), MAT.darkMetal);
+    apron.position.set(cxM, ft(yFt + th) - 0.045, czM);
+    g.add(top, apron);
+    // Weighted twin pedestal legs
+    [-0.95, 0.95].forEach(ox => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, ft(th), 10), MAT.darkMetal);
+      leg.position.set(ft(cxFt + ox), ft(yFt + th / 2), czM);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, ft(td * 0.72)), MAT.darkMetal);
+      foot.position.set(ft(cxFt + ox), ft(yFt) + 0.013, czM);
+      g.add(leg, foot);
+    });
+    addTableware(g, cxM, topYM, czM, true);
+
+    [[-0.80, -1.36, 0], [0.80, -1.36, 0], [-0.80, 1.36, Math.PI], [0.80, 1.36, Math.PI]].forEach(([ox, oz, rot]) => {
+      const ch = buildCafeChair();
+      ch.position.set(ft(cxFt + ox), ft(yFt), ft(czFt + oz));
+      ch.rotation.y = rot;
+      g.add(ch);
+    });
+    parent.add(g);
+    return registerElement(g, {
+      id, label, category: "furniture", floor: floorKey,
+      dimensions: `Table ${fmtFtIn(tw)} × ${fmtFtIn(td)} + 4 chairs`,
+      source: "Drawing R0 (Layout Symbol)",
+      status: "ASSUMED",
+      note: "Seating count (16 on GF) verified from drawing; wood finish, furniture sizes & tableware are styling concepts."
+    });
+  }
+
+  // Reusable 1F Rear Booth Bay (Compact Cafe Proportions: Upholstered Bench + Wood Table + 2 Tucked Chairs = 4 Seats)
+  function addBooth4(parent, cxFt, yFt, czFt, floorKey, id, label) {
+    const g = new THREE.Group();
+    const tw = 2.90, td = 1.75, th = 2.45;
+    const cxM = ft(cxFt), tczM = ft(czFt + 0.15), topYM = ft(yFt + th) + 0.025;
+
+    const bBase = new THREE.Mesh(new THREE.BoxGeometry(ft(tw - 0.08), ft(1.22), ft(1.22)), MAT.darkWood);
+    bBase.position.set(cxM, ft(yFt + 0.61), ft(czFt - 1.52));
+    const bSeat = new THREE.Mesh(new THREE.BoxGeometry(ft(tw), 0.14, ft(1.38)), MAT.boothLeather);
+    bSeat.position.set(cxM, ft(yFt + 1.44), ft(czFt - 1.48));
+    bSeat.castShadow = true; bSeat.receiveShadow = true;
+    const bBack = new THREE.Mesh(new THREE.BoxGeometry(ft(tw), ft(2.15), ft(0.26)), MAT.boothLeather);
+    bBack.position.set(cxM, ft(yFt + 2.32), ft(czFt - 2.05));
+    bBack.castShadow = true;
+    const bCap = new THREE.Mesh(new THREE.BoxGeometry(ft(tw + 0.04), 0.05, ft(0.32)), MAT.woodTable);
+    bCap.position.set(cxM, ft(yFt + 3.42), ft(czFt - 2.05));
+    g.add(bBase, bSeat, bBack, bCap);
+
+    const top = new THREE.Mesh(new THREE.BoxGeometry(ft(tw), 0.05, ft(td)), MAT.woodTable);
+    top.position.set(cxM, ft(yFt + th), tczM);
+    top.castShadow = true; top.receiveShadow = true;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, ft(th), 10), MAT.darkMetal);
+    leg.position.set(cxM, ft(yFt + th / 2), tczM);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.03, 14), MAT.darkMetal);
+    foot.position.set(cxM, ft(yFt) + 0.015, tczM);
+    g.add(top, leg, foot);
+    addTableware(g, cxM, topYM, tczM, true);
+
+    [-0.72, 0.72].forEach(ox => {
+      const ch = buildCafeChair();
+      ch.scale.set(0.90, 0.96, 0.90);
+      ch.position.set(ft(cxFt + ox), ft(yFt), ft(czFt + 1.38));
+      ch.rotation.y = Math.PI;
+      g.add(ch);
+    });
+    parent.add(g);
+    return registerElement(g, {
+      id, label, category: "furniture", floor: floorKey,
+      dimensions: `Booth + Wood Table ${fmtFtIn(tw)} × ${fmtFtIn(td)} (4 seats)`,
+      source: "Drawing R0 (1F Layout)",
+      status: "ASSUMED",
+      note: "Part of verified 32-person 1st floor seating arrangement; exact furniture dimensions & tableware are styling concepts."
+    });
+  }
+
+  // Reusable 1F 2-Seater Bistro Cafe Table (Compact 1'-9"×1'-9" Wood Top + Tucked Chairs for Clear Walkways)
+  function addTable2(parent, cxFt, yFt, czFt, floorKey, id, label) {
+    const g = new THREE.Group();
+    const s = 1.75, th = 2.45;
+    const cxM = ft(cxFt), czM = ft(czFt), topYM = ft(yFt + th) + 0.025;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(ft(s), 0.05, ft(s)), MAT.woodTable);
+    top.position.set(cxM, ft(yFt + th), czM);
+    top.castShadow = true; top.receiveShadow = true;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, ft(th), 10), MAT.darkMetal);
+    leg.position.set(cxM, ft(yFt + th / 2), czM);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.025, 14), MAT.darkMetal);
+    foot.position.set(cxM, ft(yFt) + 0.013, czM);
+    g.add(top, leg, foot);
+    addTableware(g, cxM, topYM, czM, false);
+
+    [[-1.06, Math.PI / 2], [1.06, -Math.PI / 2]].forEach(([ox, rot]) => {
+      const ch = buildCafeChair();
+      ch.scale.set(0.88, 0.96, 0.88);
+      ch.position.set(ft(cxFt + ox), ft(yFt), czM);
+      ch.rotation.y = rot;
+      g.add(ch);
+    });
+    parent.add(g);
+    return registerElement(g, {
+      id, label, category: "furniture", floor: floorKey,
+      dimensions: `Wood Table ${fmtFtIn(s)} × ${fmtFtIn(s)} + 2 chairs`,
+      source: "Drawing R0 (1F Layout)",
+      status: "ASSUMED",
+      note: "Part of verified 32-person 1st floor seating arrangement; exact furniture dimensions & tableware are styling concepts."
+    });
+  }
+
+  // Architectural Scale Human Figure (Realistic Proportions, NOT Cartoon Snowman!)
+  function addScalePerson(parent, xFt, yFt, zFt, facingRad, isStaff, roleLabel, floorKey, id) {
+    const g = new THREE.Group();
+    const shirtMat = isStaff ? MAT.figShirtWhite : (id.endsWith("1") ? MAT.figGuestA : MAT.figGuestB);
+
+    // Legs (two distinct tapered cylinders)
+    [-0.085, 0.085].forEach(lx => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.052, 0.78, 10), MAT.figPants);
+      leg.position.set(lx, 0.39, 0);
+      leg.castShadow = true;
+      g.add(leg);
+    });
+    // Torso
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.135, 0.56, 12), shirtMat);
+    torso.scale.set(1.15, 1, 0.72);
+    torso.position.set(0, 1.04, 0);
+    torso.castShadow = true;
+    g.add(torso);
+    // Staff Apron Accent (clearly distinguishes cafe staff from guests)
+    if (isStaff) {
+      const apron = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.025), MAT.figApronMaroon);
+      apron.position.set(0, 0.90, 0.115);
+      g.add(apron);
+    }
+    // Arms (slightly posed forward as if serving/standing)
+    [-0.21, 0.21].forEach(ax => {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.036, 0.52, 8), shirtMat);
+      arm.position.set(ax, 1.02, 0.03);
+      arm.rotation.x = isStaff ? -0.28 : -0.08;
+      arm.rotation.z = ax < 0 ? 0.12 : -0.12;
+      arm.castShadow = true;
+      g.add(arm);
+    });
+    // Neck + Head + Hair Cap
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.08, 10), MAT.figSkin);
+    neck.position.set(0, 1.35, 0);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), MAT.figSkin);
+    head.scale.set(0.92, 1.08, 0.96);
+    head.position.set(0, 1.48, 0);
+    head.castShadow = true;
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.108, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), MAT.figHair);
+    hair.scale.set(0.94, 1.06, 0.98);
+    hair.position.set(0, 1.495, -0.01);
+    g.add(neck, head, hair);
+
+    g.position.set(ft(xFt), ft(yFt), ft(zFt));
+    g.rotation.y = facingRad;
+    parent.add(g);
+    return registerElement(g, {
+      id, label: roleLabel,
+      category: "people", floor: floorKey,
+      dimensions: `Scale Figure ~5'-5" (1.65 m) H`,
+      source: "Drawing R0 (Staff/Person Marker)",
+      status: "ASSUMED",
+      note: "Placed per staff/person positions shown on the furniture layout to illustrate working clearances and human scale."
+    });
+  }
+
+  // Commercial Live Chaat / Chay Counter (Warm Wood + Stainless Steel + Clear Glass Sneeze Guard + Vessels + Night LED)
+  function addLiveCounter(parent, x0Ft, yFt, z0Ft, wFt, dFt, floorKey, id, label, type = "chaat") {
+    const g = new THREE.Group();
+    const hFt = 3.0;
+    const cxM = ft(x0Ft + wFt / 2), czM = ft(z0Ft + dFt / 2), topYM = ft(yFt + hFt);
+
+    // Lower counter cabinet (dark espresso-wood front + SS kickplate)
+    const body = new THREE.Mesh(new THREE.BoxGeometry(ft(wFt), ft(hFt - 0.15), ft(dFt)), MAT.counterFront);
+    body.position.set(cxM, ft(yFt + (hFt - 0.15) / 2), czM);
+    body.castShadow = true; body.receiveShadow = true;
+    const kick = new THREE.Mesh(new THREE.BoxGeometry(ft(wFt + 0.02), 0.08, ft(dFt + 0.02)), MAT.counterSS);
+    kick.position.set(cxM, ft(yFt) + 0.04, czM);
+    // Granite / Brushed SS worktop
+    const top = new THREE.Mesh(new THREE.BoxGeometry(ft(wFt + 0.14), 0.055, ft(dFt + 0.14)), MAT.counterSS);
+    top.position.set(cxM, topYM - 0.02, czM);
+    top.castShadow = true; top.receiveShadow = true;
+    // Subtle warm under-lip LED strip
+    const led = new THREE.Mesh(new THREE.BoxGeometry(ft(wFt - 0.1), 0.025, 0.025), MAT.ledStrip);
+    led.position.set(cxM, topYM - 0.065, ft(z0Ft + dFt) + 0.015);
+    g.add(body, kick, top, led);
+
+    // Thin crystal-clear sneeze guard with slim chrome corner posts
+    const guardH = ft(1.1);
+    const guardPane = new THREE.Mesh(new THREE.BoxGeometry(ft(wFt - 0.08), guardH, 0.014), MAT.glassShowcase);
+    guardPane.position.set(cxM, topYM + guardH / 2, ft(z0Ft + dFt - 0.08));
+    const guardTopShelf = new THREE.Mesh(new THREE.BoxGeometry(ft(wFt - 0.08), 0.014, ft(0.55)), MAT.glassShowcase);
+    guardTopShelf.position.set(cxM, topYM + guardH, ft(z0Ft + dFt - 0.34));
+    g.add(guardPane, guardTopShelf);
+    [-wFt / 2 + 0.08, 0, wFt / 2 - 0.08].forEach(ox => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, guardH, 8), MAT.chrome);
+      post.position.set(cxM + ft(ox), topYM + guardH / 2, ft(z0Ft + dFt - 0.08));
+      g.add(post);
+    });
+
+    // Realistic Counter Equipment (Brass Chai Boiler vs. Chaat Steel Bowls & Tawa)
+    if (type === "chay") {
+      // Brass/Copper Chai Boiler + Milk Kettle + Cup Stack
+      const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.34, 16), MAT.brass);
+      boiler.position.set(cxM - 0.35, topYM + 0.17, czM);
+      const kettle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.22, 14), MAT.counterSS);
+      kettle.position.set(cxM + 0.05, topYM + 0.11, czM);
+      const cupStack = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.18, 12), MAT.ceramic);
+      cupStack.position.set(cxM + 0.42, topYM + 0.09, czM - 0.05);
+      g.add(boiler, kettle, cupStack);
+    } else {
+      // Chaat Tawa (flat griddle) + 3 Stainless Chaat/Chutney Containers
+      const tawa = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.20, 0.05, 18), MAT.darkMetal);
+      tawa.position.set(cxM - 0.32, topYM + 0.03, czM);
+      [0.05, 0.26, 0.47].forEach(ox => {
+        const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.072, 0.11, 14), MAT.counterSS);
+        pan.position.set(cxM + ox, topYM + 0.06, czM - 0.06);
+        g.add(pan);
+      });
+      g.add(tawa);
+    }
+
+    parent.add(g);
+    return registerElement(g, {
+      id, label, category: "equipment", floor: floorKey,
+      dimensions: `${fmtFtIn(wFt)} × ${fmtFtIn(dFt)} × ${fmtFtIn(hFt)} H (provisional)`,
+      source: "Drawing R0 (Named Counter)",
+      status: "ASSUMED",
+      note: "Counter location from plan; stainless/wood finish, clear glass sneeze guard & serving vessels are styling concepts."
+    });
+  }
+
+  // Hollow Framed Glass Display Showcase (Replaces Old Solid Cyan Block!)
+  function addGlassDisplayShowcase(parent, x0Ft, yFt, z0Ft, x1Ft, z1Ft) {
+    const g = new THREE.Group();
+    const baseH = 2.35;
+    const caseH = 1.65;
+    const armD = 1.65;
+    const frontArmW = (x1Ft - 1.35) - (x0Ft + armD);
+
+    function buildShowcaseRun(rxFt, rzFt, rwFt, rdFt, alongZ) {
+      const cxM = ft(rxFt + rwFt / 2), czM = ft(rzFt + rdFt / 2);
+      const baseTopM = ft(yFt + baseH);
+      // Lower cabinet + granite ledge
+      const base = new THREE.Mesh(new THREE.BoxGeometry(ft(rwFt), ft(baseH), ft(rdFt)), MAT.counterFront);
+      base.position.set(cxM, ft(yFt + baseH / 2), czM);
+      base.castShadow = true; base.receiveShadow = true;
+      const ledge = new THREE.Mesh(new THREE.BoxGeometry(ft(rwFt + 0.06), 0.045, ft(rdFt + 0.06)), MAT.graniteTop);
+      ledge.position.set(cxM, baseTopM + 0.02, czM);
+      g.add(base, ledge);
+
+      // 2 Internal Glass Display Shelves + Metallic Snack Trays inside!
+      [0.36, 0.72].forEach(frac => {
+        const syM = baseTopM + ft(caseH * frac);
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(ft(rwFt - 0.16), 0.012, ft(rdFt - 0.16)), MAT.glassShowcase);
+        shelf.castShadow = false; shelf.receiveShadow = false;
+        shelf.position.set(cxM, syM, czM);
+        g.add(shelf);
+        // Neat SS food display trays
+        const count = alongZ ? 5 : 4;
+        for (let k = 0; k < count; k++) {
+          const t = (k + 0.5) / count - 0.5;
+          const trayW = alongZ ? ft(rwFt * 0.56) : ft((rwFt / count) * 0.68);
+          const trayD = alongZ ? ft((rdFt / count) * 0.68) : ft(rdFt * 0.56);
+          const tray = new THREE.Mesh(
+            new THREE.BoxGeometry(trayW, 0.024, trayD),
+            MAT.counterSS
+          );
+          tray.position.set(
+            alongZ ? cxM : cxM + t * ft(rwFt - 0.4),
+            syM + 0.018,
+            alongZ ? czM + t * ft(rdFt - 0.4) : czM
+          );
+          const item = new THREE.Mesh(
+            new THREE.BoxGeometry(tray.geometry.parameters.width * 0.72, 0.032, tray.geometry.parameters.depth * 0.72),
+            MAT.snackGolden
+          );
+          item.position.set(tray.position.x, syM + 0.045, tray.position.z);
+          g.add(tray, item);
+        }
+      });
+
+      // Thin Crystal-Clear Outer Glass Panes (Top + Customer-Facing Front/Left)
+      const cH = ft(caseH);
+      const topGlass = new THREE.Mesh(new THREE.BoxGeometry(ft(rwFt), 0.014, ft(rdFt)), MAT.glassShowcase);
+      topGlass.position.set(cxM, baseTopM + cH, czM);
+      g.add(topGlass);
+
+      if (alongZ) {
+        const leftGlass = new THREE.Mesh(new THREE.BoxGeometry(0.014, cH, ft(rdFt)), MAT.glassShowcase);
+        leftGlass.position.set(ft(rxFt) + 0.01, baseTopM + cH / 2, czM);
+        const frontCap = new THREE.Mesh(new THREE.BoxGeometry(ft(rwFt), cH, 0.014), MAT.glassShowcase);
+        frontCap.position.set(cxM, baseTopM + cH / 2, ft(rzFt + rdFt) - 0.01);
+        g.add(leftGlass, frontCap);
+      } else {
+        const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(ft(rwFt), cH, 0.014), MAT.glassShowcase);
+        frontGlass.position.set(cxM, baseTopM + cH / 2, ft(rzFt + rdFt) - 0.01);
+        g.add(frontGlass);
+      }
+
+      // Slim Chrome Corner Posts & Top Rail Frame
+      [[rxFt, rzFt], [rxFt + rwFt, rzFt], [rxFt, rzFt + rdFt], [rxFt + rwFt, rzFt + rdFt]].forEach(([px, pz]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.028, cH, 0.028), MAT.chrome);
+        post.position.set(ft(px), baseTopM + cH / 2, ft(pz));
+        g.add(post);
+      });
+      // Warm LED strip inside top frame
+      const led = new THREE.Mesh(new THREE.BoxGeometry(alongZ ? 0.02 : ft(rwFt - 0.1), 0.02, alongZ ? ft(rdFt - 0.1) : 0.02), MAT.ledStrip);
+      led.position.set(cxM, baseTopM + cH - 0.02, czM);
+      g.add(led);
+    }
+
+    // Left arm along Z + Front arm along X
+    buildShowcaseRun(x0Ft, z0Ft, armD, z1Ft - z0Ft, true);
+    buildShowcaseRun(x0Ft + armD, z1Ft - armD, frontArmW, armD, false);
+
+    parent.add(g);
+    return registerElement(g, {
+      id: "GF-GLASS-COUNTER",
+      label: "GF L-Shaped Framed Glass Display Counter",
+      category: "equipment",
+      floor: "GF",
+      dimensions: `Zone ~${fmtFtIn(x1Ft - x0Ft)} × 9'-0" × H 4'-0" (Assumed)`,
+      source: "Drawing R0 ('GLASS COUNTER' / 'STALL COUNTER')",
+      status: "ASSUMED",
+      note: "Hollow framed clear-glass display showcase with 2 internal shelves & trays; exact counter width & height provisional."
+    });
+  }
+
+  // Pendant Cafe Lamp (Sleek Matte Shade + Warm Bulb that glows in Night Mode)
+  function addPendantLamp(parent, xFt, ceilYFt, zFt, dropFt, floorKey, id) {
+    const g = new THREE.Group();
+    const xM = ft(xFt), zM = ft(zFt), topM = ft(ceilYFt), dropM = ft(dropFt);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, dropM, 6), MAT.darkMetal);
+    cord.position.set(xM, topM - dropM / 2, zM);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.15, 16, 1, true), MAT.lampShade);
+    shade.position.set(xM, topM - dropM - 0.06, zM);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), MAT.lampBulb);
+    bulb.position.set(xM, topM - dropM - 0.12, zM);
+    g.add(cord, shade, bulb);
+    parent.add(g);
+    return registerElement(g, {
+      id, label: `${floorKey} Warm Pendant Lamp`,
+      category: "lighting", floor: floorKey,
+      dimensions: `Drop ${fmtFtIn(dropFt)} from ceiling (Styling Ref)`,
+      source: "Quotation Item 8 (Wiring) + Lighting Styling",
+      status: "ASSUMED",
+      note: "Fixture styling illustration for Day/Night presentation; lighting fixtures are outside basic wiring scope."
+    });
+  }
+
+  // Crystal-Clear Mullioned Glass Facade (Front along X)
+  function addGlassFacade(parent, x0Ft, x1Ft, y0Ft, hFt, zFt, floorKey, id) {
+    const g = new THREE.Group();
+    const wFt = x1Ft - x0Ft;
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(ft(wFt), ft(hFt), 0.016), MAT.glassFacade);
+    pane.position.set(ft(x0Ft + wFt / 2), ft(y0Ft + hFt / 2), ft(zFt));
+    pane.castShadow = false;
+    pane.receiveShadow = false;
+    pane.renderOrder = 2;
+    g.add(pane);
+
+    // Slim anodized dark aluminum perimeter + transom + vertical mullions
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(ft(wFt), 0.065, 0.075), MAT.mullion);
+    topBar.position.set(ft(x0Ft + wFt / 2), ft(y0Ft + hFt) - 0.032, ft(zFt));
+    const botBar = new THREE.Mesh(new THREE.BoxGeometry(ft(wFt), 0.075, 0.080), MAT.mullion);
+    botBar.position.set(ft(x0Ft + wFt / 2), ft(y0Ft) + 0.037, ft(zFt));
+    const transom = new THREE.Mesh(new THREE.BoxGeometry(ft(wFt), 0.038, 0.065), MAT.mullion);
+    transom.position.set(ft(x0Ft + wFt / 2), ft(y0Ft + 3.0), ft(zFt));
+    const upperTransom = new THREE.Mesh(new THREE.BoxGeometry(ft(wFt), 0.035, 0.065), MAT.mullion);
+    upperTransom.position.set(ft(x0Ft + wFt / 2), ft(y0Ft + hFt - 1.5), ft(zFt));
+    g.add(topBar, botBar, transom, upperTransom);
+
+    const panels = 7;
+    for (let i = 0; i <= panels; i++) {
+      const mx = x0Ft + (wFt * i) / panels;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.048, ft(hFt), 0.075), MAT.mullion);
+      m.position.set(ft(mx), ft(y0Ft + hFt / 2), ft(zFt));
+      g.add(m);
+    }
+    parent.add(g);
+    return registerElement(g, {
+      id, label: `${floorKey} Front Crystal Glass Facade`,
+      category: "openings", floor: floorKey,
+      dimensions: `Width ${fmtDual(wFt)} (Verified) × Height ${fmtDual(hFt)} (Assumed)`,
+      source: "Drawing R0 ('GLASS FACADE')",
+      status: "ASSUMED",
+      note: "Full-width facade line verified at Z = 13'-6\"; glazing thickness, height & mullion spacing are ASSUMED — NOT FOR CONSTRUCTION."
+    });
+  }
+
+  // Crystal-Clear Side Mullioned Glass Wall (along Z — encloses open left stair bay & right 3'-0" extended bay)
+  function addSideGlassWall(parent, xFt, z0Ft, z1Ft, y0Ft, hFt, floorKey, id, label, panels = 2) {
+    const g = new THREE.Group();
+    const dFt = z1Ft - z0Ft;
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(0.016, ft(hFt), ft(dFt)), MAT.glassFacade);
+    pane.position.set(ft(xFt), ft(y0Ft + hFt / 2), ft(z0Ft + dFt / 2));
+    pane.castShadow = false; pane.receiveShadow = false; pane.renderOrder = 2;
+    g.add(pane);
+
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.065, ft(dFt)), MAT.mullion);
+    topBar.position.set(ft(xFt), ft(y0Ft + hFt) - 0.032, ft(z0Ft + dFt / 2));
+    const botBar = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, ft(dFt)), MAT.mullion);
+    botBar.position.set(ft(xFt), ft(y0Ft) + 0.037, ft(z0Ft + dFt / 2));
+    const transom = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.038, ft(dFt)), MAT.mullion);
+    transom.position.set(ft(xFt), ft(y0Ft + 3.0), ft(z0Ft + dFt / 2));
+    g.add(topBar, botBar, transom);
+
+    for (let i = 0; i <= panels; i++) {
+      const mz = z0Ft + (dFt * i) / panels;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.07, ft(hFt), 0.048), MAT.mullion);
+      m.position.set(ft(xFt), ft(y0Ft + hFt / 2), ft(mz));
+      g.add(m);
+    }
+    parent.add(g);
+    return registerElement(g, {
+      id, label, category: "openings", floor: floorKey,
+      dimensions: `L ${fmtDual(dFt)} × H ${fmtDual(hFt)} (Assumed)`,
+      source: "Drawing R0 (Unhatched Boundary Edge)", status: "ASSUMED",
+      note: "Side glazing enclosing unhatched exterior edge on upper level; material & mullions ASSUMED — NOT FOR CONSTRUCTION."
+    });
+  }
+
+  // Precision Floor Slab with Circular Stairwell Cutout + Flush Landing Junction Platform (Zero Missing Square Corner Gaps!)
+  function addSlabWithStairCutout(parent, yTopFt, slabTFt, wFt, dFt, floorKey, finishMat) {
+    const g = new THREE.Group();
+    const V = MODEL_MANIFEST.vertical;
+    const scX = ft(V.stairCenterX);
+    const scZ = ft(V.stairCenterZ);
+    const holeR = ft(V.stairDiameter / 2 + 0.12); // Tight ~3.02 ft circular shaft (no giant empty square corners!)
+    const wM = ft(wFt), dM = ft(dFt), tM = ft(slabTFt), yTopM = ft(yTopFt);
+
+    // 2D shape in (X, -Z) plane extruded along +Z then rotated -PI/2 around X -> maps (x, y) to (x, 0, -y) -> use y = -z!
+    const slabShape = new THREE.Shape();
+    slabShape.moveTo(0, 0);
+    slabShape.lineTo(wM, 0);
+    slabShape.lineTo(wM, -dM);
+    slabShape.lineTo(0, -dM);
+    slabShape.closePath();
+
+    // Circular cutout hole matching the spiral staircase exactly
+    const hole = new THREE.Path();
+    hole.absarc(scX, -scZ, holeR, 0, Math.PI * 2, true);
+    slabShape.holes.push(hole);
+
+    // Structural concrete/deck slab
+    const slabGeom = new THREE.ExtrudeGeometry(slabShape, { depth: tM, bevelEnabled: false, curveSegments: 32 });
+    slabGeom.rotateX(-Math.PI / 2);
+    const slabMesh = new THREE.Mesh(slabGeom, MAT.slab);
+    slabMesh.position.y = yTopM - tM;
+    slabMesh.receiveShadow = true; slabMesh.castShadow = true;
+    g.add(slabMesh);
+
+    // Top tiled/kitchen finish layer (normalized UVs in world-meters so tile texture scales crisply!)
+    const topGeom = new THREE.ShapeGeometry(slabShape, 32);
+    const posAttr = topGeom.attributes.position;
+    const uvArr = new Float32Array(posAttr.count * 2);
+    for (let i = 0; i < posAttr.count; i++) {
+      uvArr[i * 2]     = posAttr.getX(i) / wM;
+      uvArr[i * 2 + 1] = -posAttr.getY(i) / dM;
+    }
+    topGeom.setAttribute("uv", new THREE.BufferAttribute(uvArr, 2));
+    topGeom.rotateX(-Math.PI / 2);
+    const topMesh = new THREE.Mesh(topGeom, finishMat);
+    topMesh.position.y = yTopM + 0.008;
+    topMesh.receiveShadow = true;
+    g.add(topMesh);
+
+    // Flush Fabricated Steel-Framed Landing Junction Bridge at 3 o'clock (X = 6.35..7.15, Z = 6.35..9.15)
+    // Seamlessly bridges the top spiral stair tread directly onto the floor slab with ZERO gap!
+    const landW = ft(0.85), landD = ft(2.80);
+    const landPlate = new THREE.Mesh(new THREE.BoxGeometry(landW, tM * 0.55, landD), MAT.stairTread);
+    landPlate.position.set(ft(6.72), yTopM - (tM * 0.55) / 2 + 0.004, ft(7.75));
+    landPlate.receiveShadow = true; landPlate.castShadow = true;
+    const landNose = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.04, landD), MAT.brass);
+    landNose.position.set(ft(6.32), yTopM - 0.01, ft(7.75));
+    g.add(landPlate, landNose);
+
+    // Subtle dark architectural edge trim band on front slab fascia
+    const frontBand = new THREE.Mesh(new THREE.BoxGeometry(wM + 0.06, tM + 0.08, 0.04), MAT.slabTrim);
+    frontBand.position.set(wM / 2, yTopM - tM / 2, dM + 0.02);
+    g.add(frontBand);
+
+    parent.add(g);
+    return registerElement(g, {
+      id: `${floorKey}-SLAB-001`,
+      label: `${floorKey} RCC Slab on Deck + Circular Stairwell & Landing Junction`,
+      category: "structure",
+      floor: floorKey,
+      dimensions: `${fmtDual(wFt)} × ${fmtDual(dFt)} × Thick ${fmtDual(slabTFt)}`,
+      source: "Drawing R0 (Plan) + Quotation Item 7",
+      status: "ASSUMED",
+      note: "Plan footprint (27'-9\" × 13'-6\") verified; circular stair shaft + flush 3 o'clock landing junction eliminate corner gaps. Slab thickness ASSUMED."
+    });
+  }
+
+  // Clean CAD Dimension Line with End Ticks (Floor-Aware & Tiered to Avoid Collisions!)
+  function addDimensionSpan(parent, p1, p2, text, offsetVec, floorKey, styleClass = "dim-label", labelExtraOffset = null) {
+    const a = p1.clone().add(offsetVec);
+    const b = p2.clone().add(offsetVec);
+    // Small perpendicular architectural tick marks at endpoints
+    const dir = b.clone().sub(a).normalize();
+    const tick = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(0.08);
+    if (Math.abs(dir.y) > 0.8) tick.set(0.08, 0, 0);
+
+    const pts = [
+      p1, a,
+      a, b,
+      b, p2,
+      a.clone().sub(tick), a.clone().add(tick),
+      b.clone().sub(tick), b.clone().add(tick)
+    ];
+    const line = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), state.nightMode ? MAT.dimLineNight : MAT.dimLine);
+    line.userData._isDimLine = true;
+    parent.add(line);
+
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    if (labelExtraOffset) mid.add(labelExtraOffset);
+    addSceneLabel(text, mid, floorKey, "dims", styleClass);
+  }
+
+  /* --------------------------------------------------------------------------
+     5. DISPOSE & BUILD PARAMETRIC MODEL FROM MODEL_MANIFEST
+  -------------------------------------------------------------------------- */
+  function clearGroup(group) {
+    while (group.children.length > 0) {
+      const c = group.children[0];
+      group.remove(c);
+      c.traverse((node) => { if (node.geometry) node.geometry.dispose(); });
+    }
+  }
+
+  function buildModel() {
+    clearSelection();
+    Object.values(floorGroups).forEach(clearGroup);
+    interactableObjects = [];
+    allTaggedMeshes = [];
+    labelRecords.forEach(r => r.el.remove());
+    labelRecords = [];
+
+    const X = MODEL_MANIFEST.planX;
+    const Z = MODEL_MANIFEST.planZ;
+    const V = MODEL_MANIFEST.vertical;
+
+    const W = X.totalWidth;              // 27.75 ft
+    const D_CORE = Z.coreBuildingDepth;  // 10.50 ft
+    const D_FAC = Z.enclosedFacadeDepth; // 13.50 ft
+    const D_SITE = Z.totalSiteDepth;     // 17.25 ft
+
+    const yGF = 0;
+    const yFF = V.gfHeight;
+    const ySF = V.gfHeight + V.ffHeight;
+    const yRF = V.gfHeight + V.ffHeight + V.sfHeight;
+
+    // Position dynamic interior night lights accurately inside each storey
+    interiorLights.gfHall.position.set(ft(14.5), ft(yGF + V.gfHeight - 2.2), ft(5.4));
+    interiorLights.gfFront.position.set(ft(17.5), ft(yGF + V.gfHeight - 2.6), ft(D_FAC + 0.5));
+    interiorLights.ffLeft.position.set(ft(10.5), ft(yFF + V.ffHeight - 2.2), ft(7.0));
+    interiorLights.ffRight.position.set(ft(21.5), ft(yFF + V.ffHeight - 2.2), ft(7.0));
+    interiorLights.sfKitchen.position.set(ft(17.0), ft(ySF + V.sfHeight - 2.2), ft(6.2));
+
+    // ---------------------------------------------------------
+    // A. SITE, GROUND CONTEXT, GRID & FOOTPATH
+    // ---------------------------------------------------------
+    const groundPad = new THREE.Mesh(new THREE.CircleGeometry(18, 48), MAT.streetGround);
+    groundPad.rotation.x = -Math.PI / 2;
+    groundPad.position.set(ft(W / 2), -ft(V.footpathStepDown) - 0.03, ft(D_SITE / 2));
+    groundPad.receiveShadow = true;
+    floorGroups.GRID.add(groundPad);
+
+    const gridHelper = new THREE.GridHelper(22, 22, 0x94a3b8, 0xcbd5e1);
+    gridHelper.position.set(ft(W / 2), -ft(V.footpathStepDown) - 0.015, ft(D_SITE / 2));
+    floorGroups.GRID.add(gridHelper);
+
+    const axesHelper = new THREE.AxesHelper(2.5);
+    axesHelper.position.set(0, 0.02, 0);
+    floorGroups.GRID.add(axesHelper);
+
+    // Footpath (3'-9" deep)
+    addBox(floorGroups.SITE, 0, -V.footpathStepDown, D_FAC, W, V.footpathStepDown * 0.78, Z.footpathDepth, MAT.footpath, {
+      id: "SITE-FOOTPATH-001", label: "Proposed Footpath (Herringbone Paving)",
+      category: "site", floor: "GF",
+      dimensions: `${fmtDual(W)} × ${fmtDual(Z.footpathDepth)}`,
+      source: "Drawing R0 ('FOOTPATH AS PROPOSED LAYOUT')", status: "VERIFIED",
+      note: "Depth 3'-9\" verified on all plans; plinth step-down (-6\") provisional."
+    });
+
+    // Subtle Architectural Planters flanking footpath corners (Styling ref)
+    [[0.65, D_SITE - 0.65], [W - 0.65, D_SITE - 0.65]].forEach(([px, pz], idx) => {
+      const pG = new THREE.Group();
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.42, 12), MAT.planterPot);
+      pot.position.set(ft(px), -ft(V.footpathStepDown * 0.22) + 0.21, ft(pz));
+      pot.castShadow = true;
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.26, 1), MAT.foliage);
+      bush.position.set(ft(px), -ft(V.footpathStepDown * 0.22) + 0.56, ft(pz));
+      bush.castShadow = true;
+      pG.add(pot, bush);
+      floorGroups.SITE.add(pG);
+      registerElement(pG, {
+        id: `SITE-PLANTER-00${idx + 1}`, label: "Entrance Corner Planter (Styling Ref)",
+        category: "site", floor: "GF", dimensions: "Approx. 1'-6\" dia.",
+        source: "Presentation Styling Ref", status: "ASSUMED",
+        note: "Optional entrance greenery for client presentation; not on CAD drawing."
+      });
+    });
+
+    // Entrance Arrow Marker on Footpath
+    const entShape = new THREE.Shape();
+    entShape.moveTo(0, 0); entShape.lineTo(-0.34, 0.44); entShape.lineTo(0.34, 0.44); entShape.closePath();
+    const entMesh = new THREE.Mesh(new THREE.ShapeGeometry(entShape), new THREE.MeshBasicMaterial({ color: 0x1d4ed8, side: THREE.DoubleSide }));
+    entMesh.rotation.x = -Math.PI / 2;
+    entMesh.position.set(ft(4.5), -ft(V.footpathStepDown * 0.22) + 0.015, ft(D_SITE + 0.65));
+    floorGroups.SITE.add(entMesh);
+    addSceneLabel("ENT (Entrance)", new THREE.Vector3(ft(4.5), 0.15, ft(D_SITE + 1.15)), "SITE", "annotations");
+
+    // ---------------------------------------------------------
+    // B. GROUND FLOOR (GF)
+    // ---------------------------------------------------------
+    const gfClearH = V.gfHeight - V.slabThickness;
+
+    addBox(floorGroups.GF, 0, -V.footpathStepDown, 0, W, V.footpathStepDown, D_CORE, MAT.floorTile, {
+      id: "GF-FLOOR-001", label: "Ground Floor Tiled Base (Stone Pitching + Tiles)",
+      category: "structure", floor: "GF",
+      dimensions: `${fmtDual(W)} × ${fmtDual(D_CORE)}`,
+      source: "Drawing R0 + Quotation Items 3 & 4", status: "VERIFIED",
+      note: "Core footprint verified; plinth elevation (-6\" below FFL) provisional."
+    });
+
+    addBox(floorGroups.GF, 0, -V.footpathStepDown, D_CORE, W, V.footpathStepDown * 0.94, Z.verandaOrExtendedDepth, MAT.veranda, {
+      id: "GF-VERANDA-001", label: "Ground Floor Veranda (Diagonal Tile Finish)",
+      category: "site", floor: "GF",
+      dimensions: `${fmtDual(W)} × ${fmtDual(Z.verandaOrExtendedDepth)}`,
+      source: "Drawing R0 ('VERANDA AS PROPOSED LAYOUT')", status: "VERIFIED",
+      note: "3'-0\" depth verified on plan; covered open veranda under 1st floor overhang."
+    });
+
+    // GF Walls (9" Brick with Plaster)
+    addBox(floorGroups.GF, 0, yGF, 0, W, gfClearH, Z.rearOuterWallThick, MAT.wall, {
+      id: "GF-WALL-REAR", label: "GF Rear Outer Wall (9\" Brick + Plaster)",
+      category: "walls", floor: "GF",
+      dimensions: `L ${fmtDual(W)} × T 0'-9" (0.23 m) × H ${fmtDual(gfClearH)} (Assumed)`,
+      source: "Drawing R0 + Quotation Item 5", status: "ASSUMED",
+      note: "Length & 9\" thickness verified; vertical height ASSUMED — NOT FOR CONSTRUCTION."
+    }, true);
+
+    addBox(floorGroups.GF, 0, yGF, Z.rearOuterWallThick, X.leftOuterWallThick, gfClearH, V.leftWallEndZ - Z.rearOuterWallThick, MAT.wall, {
+      id: "GF-WALL-LEFT", label: "GF Left Outer Wall (Partial — Behind W.C.)",
+      category: "walls", floor: "GF",
+      dimensions: `L ${fmtDual(V.leftWallEndZ - Z.rearOuterWallThick)} × T 0'-9" × H ${fmtDual(gfClearH)}`,
+      source: "Drawing R0", status: "UNCONFIRMED",
+      note: "Hatched wall stops above spiral stair on all 3 plans; confirm left boundary enclosure."
+    }, true);
+
+    addBox(floorGroups.GF, W - X.rightOuterWallThick, yGF, Z.rearOuterWallThick, X.rightOuterWallThick, gfClearH, D_CORE - Z.rearOuterWallThick, MAT.wall, {
+      id: "GF-WALL-RIGHT", label: "GF Right Outer Wall (9\" Brick + Plaster)",
+      category: "walls", floor: "GF",
+      dimensions: `L ${fmtDual(D_CORE - Z.rearOuterWallThick)} × T 0'-9" × H ${fmtDual(gfClearH)} (Assumed)`,
+      source: "Drawing R0 + Quotation Item 5", status: "ASSUMED",
+      note: "Length (9'+9\") & 9\" thickness verified; height ASSUMED."
+    }, true);
+
+    addBox(floorGroups.GF, X.leftBayOuterToMidWall, yGF, Z.rearOuterWallThick, X.midWallOrColWidth, gfClearH, Z.mainHallClearDepth, MAT.partition, {
+      id: "GF-WALL-MID", label: "GF Internal 9\" Partition Wall (W.C./Stair Divider)",
+      category: "walls", floor: "GF",
+      dimensions: `L 9'-0" (2.74 m) × T 0'-9" (0.23 m) × H ${fmtDual(gfClearH)} (Assumed)`,
+      source: "Drawing R0 (GF Plan Only)", status: "ASSUMED",
+      note: "Present on Ground Floor only (open on 1F & 2F). Plan length & thickness verified; height ASSUMED."
+    }, true);
+
+    // W.C. Partition + Half-Open Door + Western Commode
+    const wcDoorW = 2.4;
+    const wcWallLeftW = (X.leftBayOuterToMidWall - X.leftOuterWallThick) - wcDoorW;
+    addBox(floorGroups.GF, X.leftOuterWallThick, yGF, V.leftWallEndZ - 0.38, wcWallLeftW, gfClearH, 0.38, MAT.partition, {
+      id: "GF-WC-PART", label: "GF W.C. Front Partition Wall",
+      category: "walls", floor: "GF",
+      dimensions: `W ${fmtDual(wcWallLeftW)} × T 0'-4.5" × H ${fmtDual(gfClearH)}`,
+      source: "Drawing R0 (GF W.C.)", status: "ASSUMED", note: "Partition thickness & exact W.C. depth ASSUMED."
+    }, true);
+    addBox(floorGroups.GF, X.leftOuterWallThick + wcWallLeftW, yGF + 7.0, V.leftWallEndZ - 0.38, wcDoorW, Math.max(0.5, gfClearH - 7.0), 0.38, MAT.partition, {
+      id: "GF-WC-HEADER", label: "GF W.C. Door Lintel Panel",
+      category: "walls", floor: "GF", dimensions: `Lintel 7'-0" (Assumed)`, source: "Drawing R0", status: "ASSUMED", note: "Opening schedule on title block is blank."
+    });
+
+    const wcDoorGroup = new THREE.Group();
+    const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(ft(wcDoorW - 0.1), ft(7.0), 0.045), MAT.doorWood);
+    doorLeaf.position.set(-ft((wcDoorW - 0.1) / 2), ft(3.5), 0);
+    const doorHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 8), MAT.chrome);
+    doorHandle.rotation.z = Math.PI / 2;
+    doorHandle.position.set(-ft(wcDoorW - 0.32), ft(3.35), 0.045);
+    wcDoorGroup.add(doorLeaf, doorHandle);
+    wcDoorGroup.position.set(ft(X.leftBayOuterToMidWall), ft(yGF), ft(V.leftWallEndZ - 0.2));
+    wcDoorGroup.rotation.y = 0.65;
+    floorGroups.GF.add(wcDoorGroup);
+    registerElement(wcDoorGroup, {
+      id: "GF-DOOR-WC", label: "GF W.C. Door (Inward Swing)",
+      category: "openings", floor: "GF", dimensions: `~2'-5" × 7'-0" (Assumed)`,
+      source: "Drawing R0 (GF Plan)", status: "ASSUMED",
+      note: "Swing direction shown on plan; door width & lintel height not specified."
+    });
+
+    const wcFixture = new THREE.Group();
+    const tank = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.42), MAT.ceramic);
+    tank.position.set(ft(X.leftOuterWallThick) + 0.11, 0.62, ft(2.35));
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.14, 0.40, 14), MAT.ceramic);
+    bowl.position.set(ft(X.leftOuterWallThick) + 0.38, 0.20, ft(2.35));
+    wcFixture.add(tank, bowl);
+    floorGroups.GF.add(wcFixture);
+    registerElement(wcFixture, {
+      id: "GF-WC-FIXTURE", label: "W.C. Western Commode",
+      category: "equipment", floor: "GF", dimensions: "Standard sanitary placeholder",
+      source: "Drawing R0 (W.C. Symbol) + Quotation Item 9", status: "ASSUMED",
+      note: "Fixture position from GF plan; sanitaryware specs provisional."
+    });
+
+    // GF RCC Columns & 200 mm Steel I-Sections
+    addBox(floorGroups.GF, X.leftBayOuterToMidWall, yGF, Z.rearOuterWallThick + Z.mainHallClearDepth, 0.75, gfClearH, 0.75, MAT.rccCol, {
+      id: "GF-COL-001", label: "GF RCC Column C1 (Left-Center)",
+      category: "structure", floor: "GF", dimensions: `0'-9" × 0'-9" (229 × 229 mm) × H ${fmtDual(gfClearH)}`,
+      source: "Drawing R0 (Red X Column) + Quotation Item 2", status: "ASSUMED",
+      note: "Column band verified; exact RCC structural section requires structural engineer drawing."
+    }, true);
+
+    addBox(floorGroups.GF, X.midRightColX, yGF, Z.rearOuterWallThick + Z.mainHallClearDepth, 0.75, gfClearH, 0.75, MAT.rccCol, {
+      id: "GF-COL-002", label: "GF RCC Column C2 (Middle-Right)",
+      category: "structure", floor: "GF", dimensions: `0'-9" × 0'-9" × H ${fmtDual(gfClearH)}`,
+      source: "Drawing R0 (Red X Column) + Quotation Item 2", status: "ASSUMED",
+      note: "Z-band verified (9'-9\" to 10'-6\"); X-offset along 19'-3\" bay is un-dimensioned (ASSUMED)."
+    }, true);
+
+    const gfBeamTopY = yFF - V.slabThickness;
+    addIBeam(floorGroups.GF, X.leftBayOuterToMidWall, W - X.rightOuterWallThick, gfBeamTopY, Z.rearOuterWallThick + Z.mainHallClearDepth, D_CORE, V.gfBeamDepthM, V.beamFlangeWidthM, MAT.steel200, {
+      id: "GF-BEAM-200-FRONT", label: "GF Main Front Steel Beam (200 mm I-Section)",
+      category: "structure", floor: "GF", dimensions: `Depth 200 mm (Verified) × Span ${fmtDual(W - X.rightOuterWallThick - X.leftBayOuterToMidWall)}`,
+      source: "Quotation Item 6 + Drawing Beam Line", status: "VERIFIED",
+      note: "200 mm I-section depth verified from Quotation Item 6; flange & connection details require structural drawing."
+    });
+    addIBeam(floorGroups.GF, X.midRightColX, X.midRightColX + 0.75, gfBeamTopY, Z.rearOuterWallThick, D_CORE, V.gfBeamDepthM, V.beamFlangeWidthM, MAT.steel200, {
+      id: "GF-BEAM-200-CROSS", label: "GF Cross Steel Beam (200 mm I-Section)",
+      category: "structure", floor: "GF", dimensions: `Depth 200 mm (Verified) × Span 9'-9" (2.97 m)`,
+      source: "Quotation Item 6 + Drawing Beam Line", status: "VERIFIED",
+      note: "Aligns with vertical dashed beam line shown on 1F/2F plans."
+    });
+
+    // Subtle Rolled-Up Commercial Shop Shutter Box above GF Entrance (Authentic Pune commercial touch)
+    addBox(floorGroups.GF, X.leftBayOuterToMidWall + 0.75, gfClearH - 0.85, D_CORE - 0.15, W - X.rightOuterWallThick - (X.leftBayOuterToMidWall + 0.75), 0.75, 0.75, MAT.shutterSteel, {
+      id: "GF-SHUTTER-BOX", label: "GF Rolling Shutter Hood Box (Provisional)",
+      category: "openings", floor: "GF", dimensions: `Span ${fmtDual(W - X.rightOuterWallThick - (X.leftBayOuterToMidWall + 0.75))} × 9" × 9"`,
+      source: "Commercial Shop Coordination Ref", status: "ASSUMED",
+      note: "Typical commercial rolling shutter hood box shown open; confirm shutter scope separately."
+    });
+
+    // GF Spiral Staircase
+    addSpiralStair(floorGroups.GF, V.stairCenterX, yGF, V.stairCenterZ, V.gfHeight, V.stairDiameter, "GF", "GF");
+
+    // GF 16-Person Seating (4 Tables × 4 Chairs = 16 Seats)
+    let tIdx = 1;
+    [3.15, 7.60].forEach(tz => {
+      [9.85, 14.35].forEach(tx => {
+        addTable4(floorGroups.GF, tx, yGF, tz, "GF", `GF-TABLE-00${tIdx}`, `GF 4-Seater Dining Table #${tIdx}`);
+        tIdx++;
+      });
+    });
+
+    // GF Stall Counter & Crystal-Clear Framed L-Shaped Glass Display Showcase
+    const stallX0 = X.midRightColX + 0.85;
+    const stallX1 = W - X.rightOuterWallThick;
+    const stallZ0 = Z.rearOuterWallThick;
+    const stallZ1 = D_CORE - 0.75;
+    addGlassDisplayShowcase(floorGroups.GF, stallX0, yGF, stallZ0, stallX1, stallZ1);
+
+    // Back-Prep Counters inside Stall (Dark Granite Top + SS Body)
+    addBox(floorGroups.GF, stallX0 + 1.65, yGF, stallZ0, stallX1 - (stallX0 + 1.65), 2.8, 1.35, MAT.counterSS, {
+      id: "GF-STALL-BACK1", label: "GF Stall Rear Prep Counter",
+      category: "equipment", floor: "GF", dimensions: `Rear SS prep counter (Assumed)`,
+      source: "Drawing R0 (Hatched Back Counter)", status: "ASSUMED", note: "Shown hatched along rear wall inside Stall Counter."
+    });
+    addBox(floorGroups.GF, stallX1 - 1.35, yGF, stallZ0 + 1.35, 1.35, 2.8, (stallZ1 - stallZ0) - 1.35, MAT.counterSS, {
+      id: "GF-STALL-BACK2", label: "GF Stall Right Prep Counter",
+      category: "equipment", floor: "GF", dimensions: `Right SS prep counter (Assumed)`,
+      source: "Drawing R0 (Hatched Back Counter)", status: "ASSUMED", note: "Shown hatched along right wall inside Stall Counter."
+    });
+
+    // GF Live Counters along Veranda/Footpath
+    addLiveCounter(floorGroups.GF, 10.2, yGF - 0.06, D_FAC - 0.25, 5.2, 2.0, "GF", "GF-LIVE-CHAT", "GF Live Counter for Chaat", "chaat");
+    addLiveCounter(floorGroups.GF, 21.6, yGF - 0.06, D_FAC - 0.25, 5.2, 2.0, "GF", "GF-LIVE-CHAY", "GF Live Counter for Chay", "chay");
+
+    // GF Staff & Entrance Scale Figures (Matched to CAD Plan Person Symbols!)
+    addScalePerson(floorGroups.GF, 22.8, yGF, 4.9, -Math.PI * 0.25, true, "GF Stall Counter Staff (Scale Ref)", "GF", "GF-STAFF-001");
+    addScalePerson(floorGroups.GF, 12.8, yGF - 0.06, 12.15, 0, true, "GF Live Chaat Staff (Scale Ref)", "GF", "GF-STAFF-002");
+    addScalePerson(floorGroups.GF, 24.2, yGF - 0.06, 12.15, 0, true, "GF Live Chay Staff (Scale Ref)", "GF", "GF-STAFF-003");
+    addScalePerson(floorGroups.GF, 6.2, yGF - 0.06, 15.6, Math.PI, false, "GF Entrance Visitor (Scale Ref)", "GF", "GF-GUEST-001");
+
+    // GF Pendant Lamps
+    addPendantLamp(floorGroups.GF, 12.4, gfClearH, 5.4, 2.0, "GF", "GF-LAMP-001");
+    addPendantLamp(floorGroups.GF, 22.6, gfClearH, 5.4, 2.0, "GF", "GF-LAMP-002");
+    addPendantLamp(floorGroups.GF, 12.8, gfClearH, 12.4, 1.8, "GF", "GF-LAMP-003");
+    addPendantLamp(floorGroups.GF, 24.2, gfClearH, 12.4, 1.8, "GF", "GF-LAMP-004");
+
+    // GF High-Visibility Floor Circulation Arrows (ENT -> Stair UP & ENT -> GF Seating)
+    addFloorFlowArrow(floorGroups.GF, [[4.5, 16.0], [4.5, 12.1], [3.9, 10.6]], yGF - 0.04, "GF", "GF-ARROW-STAIR", "GF Entrance to Spiral Stair UP", true);
+    addFloorFlowArrow(floorGroups.GF, [[4.5, 13.0], [8.8, 12.2], [9.8, 9.8]], yGF - 0.04, "GF", "GF-ARROW-SEAT", "GF Entrance to 16-Person Seating", false);
+
+    // GF Labels
+    addSceneLabel("GF: Sitting (16 Persons)", new THREE.Vector3(ft(12.4), ft(yGF + 5.2), ft(5.4)), "GF", "annotations");
+    addSceneLabel("Stall & Glass Showcase", new THREE.Vector3(ft(22.4), ft(yGF + 5.4), ft(5.4)), "GF", "annotations");
+    addSceneLabel("W.C.", new THREE.Vector3(ft(3.6), ft(yGF + 4.4), ft(2.4)), "GF", "annotations");
+    addSceneLabel("Live Chaat", new THREE.Vector3(ft(12.8), ft(yGF + 5.0), ft(D_FAC + 0.7)), "GF", "annotations");
+    addSceneLabel("Live Chay", new THREE.Vector3(ft(24.2), ft(yGF + 5.0), ft(D_FAC + 0.7)), "GF", "annotations");
+
+    // ---------------------------------------------------------
+    // C. 1ST FLOOR (FF)
+    // ---------------------------------------------------------
+    const ffClearH = V.ffHeight - V.slabThickness;
+
+    addSlabWithStairCutout(floorGroups.FF, yFF, V.slabThickness, W, D_FAC, "FF", MAT.floorTile);
+
+    addBox(floorGroups.FF, 0, yFF, 0, W, ffClearH, Z.rearOuterWallThick, MAT.wall, {
+      id: "FF-WALL-REAR", label: "1F Rear Outer Wall (9\" Brick + Plaster)",
+      category: "walls", floor: "FF", dimensions: `L ${fmtDual(W)} × T 0'-9" × H ${fmtDual(ffClearH)} (Assumed)`,
+      source: "Drawing R0 + Quotation Item 5", status: "ASSUMED", note: "Plan dimensions verified; height ASSUMED."
+    }, true);
+
+    addBox(floorGroups.FF, 0, yFF, Z.rearOuterWallThick, X.leftOuterWallThick, ffClearH, V.leftWallEndZ - Z.rearOuterWallThick, MAT.wall, {
+      id: "FF-WALL-LEFT", label: "1F Left Outer Wall (Partial — Behind Chaat Counter)",
+      category: "walls", floor: "FF", dimensions: `L ${fmtDual(V.leftWallEndZ - Z.rearOuterWallThick)} × T 0'-9" × H ${fmtDual(ffClearH)}`,
+      source: "Drawing R0", status: "UNCONFIRMED", note: "Hatched wall ends above spiral stair; confirm left enclosure."
+    }, true);
+
+    addBox(floorGroups.FF, W - X.rightOuterWallThick, yFF, Z.rearOuterWallThick, X.rightOuterWallThick, ffClearH, D_CORE - Z.rearOuterWallThick, MAT.wall, {
+      id: "FF-WALL-RIGHT", label: "1F Right Outer Wall (9\" Brick + Plaster)",
+      category: "walls", floor: "FF", dimensions: `L ${fmtDual(D_CORE - Z.rearOuterWallThick)} × T 0'-9" × H ${fmtDual(ffClearH)} (Assumed)`,
+      source: "Drawing R0 + Quotation Item 5", status: "ASSUMED", note: "Plan verified; height ASSUMED."
+    }, true);
+
+    // Side Clear Mullioned Glass Enclosures (Right 3'-0" extended bay + Left side beside spiral stair)
+    addSideGlassWall(floorGroups.FF, W - 0.05, D_CORE, D_FAC - 0.08, yFF, ffClearH, "FF", "FF-SIDE-RIGHT-EXT", "1F Right Side Glazing (3' Extended Bay)", 1);
+    addSideGlassWall(floorGroups.FF, 0.05, V.leftWallEndZ, D_FAC - 0.08, yFF, ffClearH, "FF", "FF-SIDE-LEFT-EXT", "1F Left Side Glazing (Stairwell Side Enclosure)", 3);
+
+    // FF Front Crystal Glass Facade
+    addGlassFacade(floorGroups.FF, 0, W, yFF, ffClearH, D_FAC - 0.08, "FF", "FF-GLASS-FACADE");
+
+    // FF RCC Columns & 150 mm Steel I-Sections
+    addBox(floorGroups.FF, X.leftBayOuterToMidWall, yFF, Z.rearOuterWallThick + Z.mainHallClearDepth, 0.75, ffClearH, 0.75, MAT.rccCol, {
+      id: "FF-COL-001", label: "1F RCC Column C1 (Left-Center)",
+      category: "structure", floor: "FF", dimensions: `0'-9" × 0'-9" × H ${fmtDual(ffClearH)}`,
+      source: "Drawing R0 + Quotation Item 2", status: "ASSUMED", note: "Plan band verified; structural size requires engineer confirmation."
+    }, true);
+
+    addBox(floorGroups.FF, X.midRightColX, yFF, Z.rearOuterWallThick + Z.mainHallClearDepth, 0.75, ffClearH, 0.75, MAT.rccCol, {
+      id: "FF-COL-002", label: "1F RCC Column C2 (Middle-Right)",
+      category: "structure", floor: "FF", dimensions: `0'-9" × 0'-9" × H ${fmtDual(ffClearH)}`,
+      source: "Drawing R0 + Quotation Item 2", status: "ASSUMED", note: "X-offset un-dimensioned on N.T.S. plan."
+    }, true);
+
+    const ffBeamTopY = ySF - V.slabThickness;
+    addIBeam(floorGroups.FF, X.leftBayOuterToMidWall, W - X.rightOuterWallThick, ffBeamTopY, Z.rearOuterWallThick + Z.mainHallClearDepth, D_CORE, V.upperBeamDepthM, V.beamFlangeWidthM, MAT.steel150, {
+      id: "FF-BEAM-150-FRONT", label: "1F Front Steel Beam (150 mm I-Section)",
+      category: "structure", floor: "FF", dimensions: `Depth 150 mm (Verified) × Span ${fmtDual(W - X.rightOuterWallThick - X.leftBayOuterToMidWall)}`,
+      source: "Quotation Item 6 + Drawing Dashed Beam", status: "VERIFIED", note: "150 mm I-section depth verified from Quotation Item 6."
+    });
+    addIBeam(floorGroups.FF, X.midRightColX, X.midRightColX + 0.75, ffBeamTopY, Z.rearOuterWallThick, D_CORE, V.upperBeamDepthM, V.beamFlangeWidthM, MAT.steel150, {
+      id: "FF-BEAM-150-CROSS", label: "1F Cross Steel Beam (150 mm I-Section)",
+      category: "structure", floor: "FF", dimensions: `Depth 150 mm (Verified) × Span 9'-9"`,
+      source: "Quotation Item 6 + Drawing Dashed Beam", status: "VERIFIED", note: "Aligns with vertical dashed beam line on 1F plan."
+    });
+
+    // FF Spiral Staircase (1F -> 2F) + Curved Safety Grilling + Isolation Arrival Treads (from GF) + Customer Entry Arrows!
+    addSpiralStair(floorGroups.FF, V.stairCenterX, yFF, V.stairCenterZ, V.ffHeight, V.stairDiameter, "FF", "FF");
+    addStairwellGrilling(floorGroups.FF, yFF, "FF", true);
+    // Top 5 arriving treads from GF->1F (shown ONLY when 1st Flr is isolated, so the landing junction connects seamlessly!)
+    const ffArrG = new THREE.Group();
+    const ffArrR = ft(V.stairDiameter / 2);
+    for (let k = 11; k < 16; k++) {
+      const ang = Math.PI * 0.52 + (k / 15) * Math.PI * 1.48;
+      const ty = ft(yFF) - (15 - k) * ft(V.gfHeight / 16);
+      const tr = new THREE.Mesh(new THREE.BoxGeometry(ffArrR * 0.94, 0.044, 0.30), MAT.stairTread);
+      tr.position.set(ft(V.stairCenterX) + Math.cos(ang) * (ffArrR * 0.48), ty - 0.022, ft(V.stairCenterZ) + Math.sin(ang) * (ffArrR * 0.48));
+      tr.rotation.y = -ang;
+      ffArrG.add(tr);
+    }
+    floorGroups.FF.add(ffArrG);
+    registerElement(ffArrG, {
+      id: "FF-STAIR-ARRIVAL", label: "1F Spiral Stair Arrival Steps (from GF)",
+      category: "circulation", floor: "FF", dimensions: `Top arrival treads meeting 1F landing junction`,
+      source: "Drawing R0 (1F Plan)", status: "ASSUMED",
+      note: "Top steps arriving from Ground Floor directly onto the 1st Floor 3 o'clock landing platform."
+    });
+    // Emerald-Green Customer Entry Arrows: Stepping off GF->1F stairs at 3 o'clock through 3'-0" gate into 1F Dining Hall & Chaat Counter!
+    addFloorFlowArrow(floorGroups.FF, [[6.45, 7.75], [8.15, 7.65], [8.55, 6.25], [16.8, 6.25]], yFF, "FF", "FF-ARROW-DINING", "1F Customer Entry: Stairs → 32-Seat Dining Hall", false);
+    addFloorFlowArrow(floorGroups.FF, [[8.45, 6.35], [7.85, 4.55], [5.85, 4.35]], yFF, "FF", "FF-ARROW-CHAAT", "1F Customer Path: Stairs → 1F Live Chaat Counter", false);
+    // Blue UP Arrow: Access along front walkway to 1F→2F stairs (for Kitchen staff)
+    addFloorFlowArrow(floorGroups.FF, [[8.05, 11.75], [4.45, 11.75], [4.45, 10.65]], yFF, "FF", "FF-ARROW-UP2F", "1F Access to 2nd Floor Kitchen Stairs (UP)", true);
+    addSceneLabel("1F Entry from Stairs →", new THREE.Vector3(ft(8.35), ft(yFF + 1.85), ft(7.55)), "FF", "annotations");
+
+    addLiveCounter(floorGroups.FF, 0.85, yFF, 2.35, 5.2, 1.75, "FF", "FF-LIVE-CHAT", "1F Live Counter for Chaat", "chaat");
+
+    // FF Staff Figures (1 behind Live Chaat Counter + 1 Waitstaff in Dining Hall)
+    addScalePerson(floorGroups.FF, 3.3, yFF, 1.45, 0, true, "1F Live Chaat Staff (Scale Ref)", "FF", "FF-STAFF-001");
+    addScalePerson(floorGroups.FF, 23.6, yFF, 6.7, -Math.PI * 0.65, true, "1F Waitstaff (Scale Ref)", "FF", "FF-STAFF-002");
+
+    // FF 32-Person Seating (4 Rear Booths=16 + 4 Mid 2-Seaters=8 + 4 Front 2-Seaters=8 = 32 — evenly spaced aisles!)
+    [9.75, 14.75, 19.75, 24.75].forEach((bx, idx) => {
+      addBooth4(floorGroups.FF, bx, yFF, 3.05, "FF", `FF-BOOTH-00${idx + 1}`, `1F Rear Booth & Table #${idx + 1} (4 Seats)`);
+    });
+    [9.75, 14.75, 19.75, 24.75].forEach((mx, idx) => {
+      addTable2(floorGroups.FF, mx, yFF, idx === 3 ? 8.85 : 8.15, "FF", `FF-MID-TBL-00${idx + 1}`, `1F Mid 2-Seater Table #${idx + 1}`);
+    });
+    [9.75, 14.75, 19.75, 24.75].forEach((fx, idx) => {
+      addTable2(floorGroups.FF, fx, yFF, 12.05, "FF", `FF-EXT-TBL-00${idx + 1}`, `1F Facade-Side 2-Seater Table #${idx + 1}`);
+    });
+
+    // FF Warm Pendant Lamps
+    [11.8, 17.6, 23.6].forEach((lx, idx) => {
+      addPendantLamp(floorGroups.FF, lx, yFF + ffClearH, 6.5, 2.0, "FF", `FF-LAMP-00${idx + 1}`);
+    });
+    addPendantLamp(floorGroups.FF, 3.5, yFF + ffClearH, 3.2, 2.0, "FF", "FF-LAMP-004");
+
+    // Premium Backlit ACP Signage Board Fascia (Quotation Item 10)
+    const acpMaterials = [MAT.acpSide, MAT.acpSide, MAT.acpSide, MAT.acpSide, MAT.acpFace, MAT.acpSide];
+    const acpH = 2.15;
+    const acpMesh = new THREE.Mesh(new THREE.BoxGeometry(ft(W), ft(acpH), 0.16), acpMaterials);
+    acpMesh.position.set(ft(W / 2), ft(yFF - acpH * 0.25), ft(D_FAC + 0.13));
+    acpMesh.castShadow = true;
+    floorGroups.FF.add(acpMesh);
+    registerElement(acpMesh, {
+      id: "EXT-ACP-BOARD-001", label: "GUPTAJI CAFE — ACP Signage Fascia (Provisional)",
+      category: "signage", floor: "FF",
+      dimensions: `L ${fmtDual(W)} × H ${fmtDual(acpH)} (ASSUMED)`,
+      source: "Quotation Item 10 ('ACP panelling for board')", status: "ASSUMED",
+      note: "ACP board panelling included in quotation; exact board height, branding artwork & backlit 3D LED lettering are styling concepts."
+    });
+
+    addSceneLabel("1F: Sitting (32 Persons)", new THREE.Vector3(ft(16.8), ft(yFF + 5.2), ft(6.8)), "FF", "annotations");
+    addSceneLabel("1F Live Chaat", new THREE.Vector3(ft(3.5), ft(yFF + 4.8), ft(3.2)), "FF", "annotations");
+
+    // ---------------------------------------------------------
+    // D. 2ND FLOOR (SF) — PROPOSED AREA FOR KITCHEN
+    // ---------------------------------------------------------
+    const sfClearH = V.sfHeight - V.slabThickness;
+
+    addSlabWithStairCutout(floorGroups.SF, ySF, V.slabThickness, W, D_FAC, "SF", MAT.floorKitchen);
+
+    addBox(floorGroups.SF, 0, ySF, 0, W, sfClearH, Z.rearOuterWallThick, MAT.wall, {
+      id: "SF-WALL-REAR", label: "2F Rear Outer Wall (9\" Brick + Plaster)",
+      category: "walls", floor: "SF", dimensions: `L ${fmtDual(W)} × T 0'-9" × H ${fmtDual(sfClearH)} (Assumed)`,
+      source: "Drawing R0 + Quotation Item 5", status: "ASSUMED", note: "Plan verified; height ASSUMED."
+    }, true);
+
+    addBox(floorGroups.SF, 0, ySF, Z.rearOuterWallThick, X.leftOuterWallThick, sfClearH, V.leftWallEndZ - Z.rearOuterWallThick, MAT.wall, {
+      id: "SF-WALL-LEFT", label: "2F Left Outer Wall (Partial)",
+      category: "walls", floor: "SF", dimensions: `L ${fmtDual(V.leftWallEndZ - Z.rearOuterWallThick)} × T 0'-9" × H ${fmtDual(sfClearH)}`,
+      source: "Drawing R0", status: "UNCONFIRMED", note: "Hatched wall stops above spiral stair on 2F plan."
+    }, true);
+
+    addBox(floorGroups.SF, W - X.rightOuterWallThick, ySF, Z.rearOuterWallThick, X.rightOuterWallThick, sfClearH, D_CORE - Z.rearOuterWallThick, MAT.wall, {
+      id: "SF-WALL-RIGHT", label: "2F Right Outer Wall (9\" Brick + Plaster)",
+      category: "walls", floor: "SF", dimensions: `L ${fmtDual(D_CORE - Z.rearOuterWallThick)} × T 0'-9" × H ${fmtDual(sfClearH)} (Assumed)`,
+      source: "Drawing R0 + Quotation Item 5", status: "ASSUMED", note: "Plan verified; height ASSUMED."
+    }, true);
+
+    addSideGlassWall(floorGroups.SF, W - 0.05, D_CORE, D_FAC - 0.08, ySF, sfClearH, "SF", "SF-SIDE-RIGHT-EXT", "2F Right Side Glazing (3' Extended Bay)", 1);
+    addSideGlassWall(floorGroups.SF, 0.05, V.leftWallEndZ, D_FAC - 0.08, ySF, sfClearH, "SF", "SF-SIDE-LEFT-EXT", "2F Left Side Glazing (Stairwell Side Enclosure)", 3);
+
+    addGlassFacade(floorGroups.SF, 0, W, ySF, sfClearH, D_FAC - 0.08, "SF", "SF-GLASS-FACADE");
+
+    addBox(floorGroups.SF, X.leftBayOuterToMidWall, ySF, Z.rearOuterWallThick + Z.mainHallClearDepth, 0.75, sfClearH, 0.75, MAT.rccCol, {
+      id: "SF-COL-001", label: "2F RCC Column C1 (Left-Center)",
+      category: "structure", floor: "SF", dimensions: `0'-9" × 0'-9" × H ${fmtDual(sfClearH)}`,
+      source: "Drawing R0 + Quotation Item 2", status: "ASSUMED", note: "Structural sizing requires engineer drawing."
+    }, true);
+
+    addBox(floorGroups.SF, X.midRightColX, ySF, Z.rearOuterWallThick + Z.mainHallClearDepth, 0.75, sfClearH, 0.75, MAT.rccCol, {
+      id: "SF-COL-002", label: "2F RCC Column C2 (Middle-Right)",
+      category: "structure", floor: "SF", dimensions: `0'-9" × 0'-9" × H ${fmtDual(sfClearH)}`,
+      source: "Drawing R0 + Quotation Item 2", status: "ASSUMED", note: "X-offset un-dimensioned on N.T.S. plan."
+    }, true);
+
+    const sfBeamTopY = yRF - V.slabThickness;
+    addIBeam(floorGroups.SF, X.leftBayOuterToMidWall, W - X.rightOuterWallThick, sfBeamTopY, Z.rearOuterWallThick + Z.mainHallClearDepth, D_CORE, V.upperBeamDepthM, V.beamFlangeWidthM, MAT.steel150, {
+      id: "SF-BEAM-150-FRONT", label: "2F Roof Support Steel Beam (150 mm I-Section)",
+      category: "structure", floor: "SF", dimensions: `Depth 150 mm (Verified) × Span ${fmtDual(W - X.rightOuterWallThick - X.leftBayOuterToMidWall)}`,
+      source: "Quotation Item 6 + Drawing Dashed Beam", status: "VERIFIED", note: "150 mm I-section at upper level verified from Quotation Item 6."
+    });
+    addIBeam(floorGroups.SF, X.midRightColX, X.midRightColX + 0.75, sfBeamTopY, Z.rearOuterWallThick, D_CORE, V.upperBeamDepthM, V.beamFlangeWidthM, MAT.steel150, {
+      id: "SF-BEAM-150-CROSS", label: "2F Cross Steel Beam (150 mm I-Section)",
+      category: "structure", floor: "SF", dimensions: `Depth 150 mm (Verified) × Span 9'-9"`,
+      source: "Quotation Item 6 + Drawing Dashed Beam", status: "VERIFIED", note: "Aligns with vertical dashed beam line on 2F plan."
+    });
+
+    // SF Full Stairwell Safety Grilling + Top Arrival Treads (visible when 2F is isolated!) + Entry Flow Arrow
+    addStairwellGrilling(floorGroups.SF, ySF, "SF", false);
+    // Arrival stair landing steps visible inside 2F stairwell opening (top 5 treads coming up from 1F)
+    const sfArrG = new THREE.Group();
+    const arrRadius = ft(V.stairDiameter / 2);
+    const arrPole = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, ft(3.5), 16), MAT.stairSteel);
+    arrPole.position.set(ft(V.stairCenterX), ft(ySF + 0.75), ft(V.stairCenterZ));
+    sfArrG.add(arrPole);
+    for (let k = 11; k < 16; k++) {
+      const ang = Math.PI * 0.52 + (k / 15) * Math.PI * 1.48;
+      const ty = ft(ySF) - (15 - k) * ft(V.ffHeight / 16);
+      const tr = new THREE.Mesh(new THREE.BoxGeometry(arrRadius * 0.94, 0.044, 0.30), MAT.stairTread);
+      tr.position.set(ft(V.stairCenterX) + Math.cos(ang) * (arrRadius * 0.48), ty - 0.022, ft(V.stairCenterZ) + Math.sin(ang) * (arrRadius * 0.48));
+      tr.rotation.y = -ang;
+      sfArrG.add(tr);
+    }
+    floorGroups.SF.add(sfArrG);
+    registerElement(sfArrG, {
+      id: "SF-STAIR-ARRIVAL", label: "2F Spiral Stair Arrival Landing (from 1F)",
+      category: "circulation", floor: "SF", dimensions: `Dia ${fmtDual(V.stairDiameter)} landing at 3 o'clock`,
+      source: "Drawing R0 (2F Plan)", status: "UNCONFIRMED",
+      note: "Top arrival treads from 1F; 2F plan still shows an 'UP' arrow — confirm if stair terminates at 2F or continues to terrace."
+    });
+    addFloorFlowArrow(floorGroups.SF, [[6.45, 7.75], [8.35, 7.75], [11.8, 7.25]], ySF, "SF", "SF-ARROW-KITCHEN", "2F Entry: Stairs → Proposed Kitchen Area", false);
+    addSceneLabel("2F Entry from Stairs →", new THREE.Vector3(ft(8.5), ft(ySF + 1.85), ft(7.65)), "SF", "annotations");
+
+    // SF Open Proposed Kitchen Zone Outline (Intentionally unfurnished per SKILL.md!)
+    const kzPts = [
+      new THREE.Vector3(ft(8.2), ft(ySF + 0.06), ft(1.2)),
+      new THREE.Vector3(ft(26.5), ft(ySF + 0.06), ft(1.2)),
+      new THREE.Vector3(ft(26.5), ft(ySF + 0.06), ft(9.3)),
+      new THREE.Vector3(ft(8.2), ft(ySF + 0.06), ft(9.3)),
+      new THREE.Vector3(ft(8.2), ft(ySF + 0.06), ft(1.2))
+    ];
+    floorGroups.SF.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(kzPts), MAT.kitchenZoneLine));
+    const kzPad = new THREE.Mesh(
+      new THREE.PlaneGeometry(ft(18.3), ft(8.1)),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.07, side: THREE.DoubleSide })
+    );
+    kzPad.rotation.x = -Math.PI / 2;
+    kzPad.position.set(ft(17.35), ft(ySF + 0.03), ft(5.25));
+    floorGroups.SF.add(kzPad);
+    registerElement(kzPad, {
+      id: "SF-KITCHEN-ZONE", label: "2F Proposed Area for Kitchen (Unfurnished)",
+      category: "equipment", floor: "SF",
+      dimensions: `Open Hall ~19'-3" × 9'-0" (+ 3'-0" extended strip)`,
+      source: "Drawing R0 ('PROPOSED AREA FOR KITCHEN')", status: "UNKNOWN",
+      note: "Intentionally left open — no kitchen counters, sinks, or exhaust layout provided in source drawings."
+    });
+    // Subtle ceiling utility downlight discs in 2F kitchen
+    [13.0, 21.5].forEach((lx, idx) => {
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 14), MAT.lampBulb);
+      disc.position.set(ft(lx), ft(ySF + sfClearH) - 0.02, ft(5.4));
+      floorGroups.SF.add(disc);
+      registerElement(disc, {
+        id: `SF-LIGHT-00${idx + 1}`, label: "2F Ceiling Utility Light (Provisional)",
+        category: "lighting", floor: "SF", dimensions: "Recessed ceiling fixture",
+        source: "Quotation Item 8 (Wiring)", status: "ASSUMED", note: "Illustrative light source for Evening mode."
+      });
+    });
+
+    addSceneLabel("2F: Proposed Kitchen Area (Layout TBD)", new THREE.Vector3(ft(17.4), ft(ySF + 3.8), ft(5.2)), "SF", "annotations", "assumed-label");
+
+    // ---------------------------------------------------------
+    // E. ROOF SLAB & PARAPET (PROVISIONAL)
+    // ---------------------------------------------------------
+    addBox(floorGroups.ROOF, 0, yRF - V.slabThickness, 0, W, V.slabThickness, D_FAC, MAT.slab, {
+      id: "ROOF-SLAB-001", label: "Roof RCC Slab on Deck (Provisional)",
+      category: "roof", floor: "ROOF", dimensions: `${fmtDual(W)} × ${fmtDual(D_FAC)} × Thick ${fmtDual(V.slabThickness)}`,
+      source: "Quotation Item 7 (Assumed roof finish)", status: "ASSUMED",
+      note: "Roof slab thickness, waterproofing slope & terrace stair cabin (if any) are UNKNOWN."
+    }, true);
+    const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(ft(W + 0.08), ft(V.slabThickness + 0.08), 0.05), MAT.slabTrim);
+    roofTrim.position.set(ft(W / 2), ft(yRF - V.slabThickness / 2), ft(D_FAC) + 0.025);
+    floorGroups.ROOF.add(roofTrim);
+
+    const pT = 0.75;
+    addBox(floorGroups.ROOF, 0, yRF, 0, W, V.parapetHeight, pT, MAT.wall, {
+      id: "ROOF-PARAPET-N", label: "Roof Rear Parapet (Provisional)", category: "roof", floor: "ROOF",
+      dimensions: `H ${fmtDual(V.parapetHeight)} (Assumed)`, source: "Provisional", status: "ASSUMED", note: "No roof elevation provided."
+    }, true);
+    addBox(floorGroups.ROOF, 0, yRF, pT, pT, V.parapetHeight, D_FAC - pT, MAT.wall, {
+      id: "ROOF-PARAPET-W", label: "Roof Left Parapet (Provisional)", category: "roof", floor: "ROOF",
+      dimensions: `H ${fmtDual(V.parapetHeight)} (Assumed)`, source: "Provisional", status: "ASSUMED", note: "No roof elevation provided."
+    }, true);
+    addBox(floorGroups.ROOF, W - pT, yRF, pT, pT, V.parapetHeight, D_FAC - pT, MAT.wall, {
+      id: "ROOF-PARAPET-E", label: "Roof Right Parapet (Provisional)", category: "roof", floor: "ROOF",
+      dimensions: `H ${fmtDual(V.parapetHeight)} (Assumed)`, source: "Provisional", status: "ASSUMED", note: "No roof elevation provided."
+    }, true);
+    addBox(floorGroups.ROOF, pT, yRF, D_FAC - pT, W - 2 * pT, V.parapetHeight * 0.85, pT, MAT.wall, {
+      id: "ROOF-PARAPET-S", label: "Roof Front Parapet Fascia (Provisional)", category: "roof", floor: "ROOF",
+      dimensions: `H ${fmtDual(V.parapetHeight * 0.85)} (Assumed)`, source: "Provisional", status: "ASSUMED", note: "No roof elevation provided."
+    }, true);
+
+    // ---------------------------------------------------------
+    // F. CLEAN, NON-MESSY FLOOR-AWARE DIMENSION SYSTEM (TIERED!)
+    //    - ALL G+2: Clean Overall Envelope + Individual Storey Heights
+    //    - GF / 1st Flr / 2nd Flr: Complete Tiered Floor Plan Chain at That Floor's Elevation!
+    // ---------------------------------------------------------
+    const xR = ft(W);
+
+    // Reusable 3-Tier Complete CAD Plan Dimension Chain (Zero missing values, Zero overlaps!)
+    function addCompletePlanChain(targetGroup, floorKey, yElevFt, extLabel, footpathLabel) {
+      const yD = ft(yElevFt) + 0.08;
+      // X-axis TIER 1 (Major clear bays) at Z = -0.82
+      addDimensionSpan(targetGroup, new THREE.Vector3(0, yD, 0), new THREE.Vector3(ft(7.0), yD, 0), `7'-0" (2.13 m)`, new THREE.Vector3(0, 0, -0.82), floorKey, "dim-label");
+      addDimensionSpan(targetGroup, new THREE.Vector3(ft(7.75), yD, 0), new THREE.Vector3(ft(27.0), yD, 0), `19'-3" (5.87 m)`, new THREE.Vector3(0, 0, -0.82), floorKey, "dim-label");
+      // X-axis TIER 2 (9" Wall/Col bands cleanly offset to Z = -1.55)
+      addDimensionSpan(targetGroup, new THREE.Vector3(ft(7.0), yD, 0), new THREE.Vector3(ft(7.75), yD, 0), `9"`, new THREE.Vector3(0, 0, -1.55), floorKey, "dim-label dim-wall");
+      addDimensionSpan(targetGroup, new THREE.Vector3(ft(27.0), yD, 0), new THREE.Vector3(ft(27.75), yD, 0), `9"`, new THREE.Vector3(0, 0, -1.55), floorKey, "dim-label dim-wall");
+      // X-axis TIER 3 (Overall building width) at Z = -2.35
+      addDimensionSpan(targetGroup, new THREE.Vector3(0, yD, 0), new THREE.Vector3(xR, yD, 0), `TOTAL 27'-9" (8.46 m)`, new THREE.Vector3(0, 0, -2.35), floorKey, "dim-label dim-total");
+
+      // Z-axis TIER 1 (Major depth bays) at X = W + 0.85
+      addDimensionSpan(targetGroup, new THREE.Vector3(xR, yD, ft(0.75)), new THREE.Vector3(xR, yD, ft(9.75)), `9'-0" (2.74 m)`, new THREE.Vector3(0.85, 0, 0), floorKey, "dim-label");
+      addDimensionSpan(targetGroup, new THREE.Vector3(xR, yD, ft(10.5)), new THREE.Vector3(xR, yD, ft(13.5)), `3'-0" ${extLabel}`, new THREE.Vector3(0.85, 0, 0), floorKey, "dim-label");
+      addDimensionSpan(targetGroup, new THREE.Vector3(xR, yD, ft(13.5)), new THREE.Vector3(xR, yD, ft(17.25)), `3'-9" ${footpathLabel}`, new THREE.Vector3(0.85, 0, 0), floorKey, "dim-label");
+      // Z-axis TIER 2 (9" Wall & Column bands cleanly offset to X = W + 1.65)
+      addDimensionSpan(targetGroup, new THREE.Vector3(xR, yD, 0), new THREE.Vector3(xR, yD, ft(0.75)), `9" Wall`, new THREE.Vector3(1.65, 0, 0), floorKey, "dim-label dim-wall");
+      addDimensionSpan(targetGroup, new THREE.Vector3(xR, yD, ft(9.75)), new THREE.Vector3(xR, yD, ft(10.5)), `9" Col`, new THREE.Vector3(1.65, 0, 0), floorKey, "dim-label dim-wall");
+      // Z-axis TIER 3 (Building Depth 13'-6" & Full Site Depth 17'-3")
+      addDimensionSpan(targetGroup, new THREE.Vector3(xR, yD, 0), new THREE.Vector3(xR, yD, ft(D_FAC)), `BLDG 13'-6" (4.11 m)`, new THREE.Vector3(2.45, 0, 0), floorKey, "dim-label dim-total");
+      addDimensionSpan(targetGroup, new THREE.Vector3(xR, yD, 0), new THREE.Vector3(xR, yD, ft(D_SITE)), `SITE 17'-3" (5.26 m)`, new THREE.Vector3(3.35, 0, 0), floorKey, "dim-label dim-total");
+    }
+
+    // 1) ALL G+2 Complete Plan Envelope + All Vertical Storey Heights
+    addCompletePlanChain(floorGroups.DIMS_ALL, "DIMS_ALL", yGF, "Veranda/Ext", "Footpath");
+    addDimensionSpan(floorGroups.DIMS_ALL, new THREE.Vector3(0, ft(yGF), ft(D_FAC)), new THREE.Vector3(0, ft(yFF), ft(D_FAC)), `GF ${fmtFtIn(V.gfHeight)}*`, new THREE.Vector3(-0.85, 0, 0.2), "DIMS_ALL", "dim-label assumed-label");
+    addDimensionSpan(floorGroups.DIMS_ALL, new THREE.Vector3(0, ft(yFF), ft(D_FAC)), new THREE.Vector3(0, ft(ySF), ft(D_FAC)), `1F ${fmtFtIn(V.ffHeight)}*`, new THREE.Vector3(-0.85, 0, 0.2), "DIMS_ALL", "dim-label assumed-label");
+    addDimensionSpan(floorGroups.DIMS_ALL, new THREE.Vector3(0, ft(ySF), ft(D_FAC)), new THREE.Vector3(0, ft(yRF), ft(D_FAC)), `2F ${fmtFtIn(V.sfHeight)}*`, new THREE.Vector3(-0.85, 0, 0.2), "DIMS_ALL", "dim-label assumed-label");
+    addDimensionSpan(floorGroups.DIMS_ALL, new THREE.Vector3(0, ft(yGF), ft(D_FAC)), new THREE.Vector3(0, ft(yRF), ft(D_FAC)), `TOTAL H ${fmtFtIn(yRF)} ASSUMED`, new THREE.Vector3(-2.05, 0, 0.45), "DIMS_ALL", "dim-label assumed-label");
+
+    // 2) Individual Floor Complete Clean Chains (Positioned directly on that floor's elevation!)
+    function buildFloorPlanDims(targetGroup, floorKey, yElevFt, storeyHFt, extLabel, footpathLabel) {
+      addCompletePlanChain(targetGroup, floorKey, yElevFt, extLabel, footpathLabel);
+      addDimensionSpan(targetGroup, new THREE.Vector3(0, ft(yElevFt), ft(D_FAC)), new THREE.Vector3(0, ft(yElevFt + storeyHFt), ft(D_FAC)), `H ${fmtFtIn(storeyHFt)} ASSUMED`, new THREE.Vector3(-0.95, 0, 0.2), floorKey, "dim-label assumed-label");
+    }
+
+    buildFloorPlanDims(floorGroups.DIMS_GF, "DIMS_GF", yGF, V.gfHeight, "Veranda", "Footpath");
+    buildFloorPlanDims(floorGroups.DIMS_FF, "DIMS_FF", yFF, V.ffHeight, "Ext. Bay", "Footpath (Below)");
+    buildFloorPlanDims(floorGroups.DIMS_SF, "DIMS_SF", ySF, V.sfHeight, "Ext. Bay", "Footpath (Below)");
+
+    applyLightingTheme();
+    applyVisibilityAndAudit();
+    requestRender();
+  }
+
+  /* --------------------------------------------------------------------------
+     6. DAY / NIGHT ARCHITECTURAL LIGHTING ENGINE
+  -------------------------------------------------------------------------- */
+  function applyLightingTheme() {
+    const night = state.nightMode;
+    document.body.classList.toggle("night-ui", night);
+
+    if (night) {
+      scene.background.setHex(0x0c1528);
+      scene.fog.color.setHex(0x0c1528);
+      renderer.setClearColor(0x0c1528, 1);
+      renderer.toneMappingExposure = 1.15;
+
+      hemiLight.color.setHex(0x475e8a);
+      hemiLight.groundColor.setHex(0x1a1e29);
+      hemiLight.intensity = 0.30;
+
+      sunLight.color.setHex(0x7c9ad6); // Soft moonlight rim
+      sunLight.intensity = 0.28;
+      fillLight.intensity = 0.10;
+
+      MAT.lampBulb.emissiveIntensity = 3.2;
+      MAT.ledStrip.emissiveIntensity = 2.4;
+      MAT.acpFace.emissiveIntensity = 1.35;
+      MAT.arrowEntry.emissiveIntensity = 0.85;
+      MAT.arrowUpPath.emissiveIntensity = 0.80;
+      MAT.streetGround.color.setHex(0x1e293b);
+    } else {
+      scene.background.setHex(0xdbe7f3);
+      scene.fog.color.setHex(0xdbe7f3);
+      renderer.setClearColor(0xdbe7f3, 1);
+      renderer.toneMappingExposure = 1.06;
+
+      hemiLight.color.setHex(0xf5f9ff);
+      hemiLight.groundColor.setHex(0x9e9588);
+      hemiLight.intensity = 0.82;
+
+      sunLight.color.setHex(0xfff4e0);
+      sunLight.intensity = 1.15;
+      fillLight.intensity = 0.42;
+
+      MAT.lampBulb.emissiveIntensity = 0.35;
+      MAT.ledStrip.emissiveIntensity = 0.15;
+      MAT.acpFace.emissiveIntensity = 0.08;
+      MAT.arrowEntry.emissiveIntensity = 0.35;
+      MAT.arrowUpPath.emissiveIntensity = 0.32;
+      MAT.streetGround.color.setHex(0xcbd5df);
+    }
+
+    // Update interior point light intensities (respecting active floor isolation!)
+    const f = state.activeFloor;
+    const lampsOn = night && state.layers.lighting;
+    interiorLights.gfHall.intensity    = (lampsOn && (f === "ALL" || f === "GF")) ? 1.85 : 0;
+    interiorLights.gfFront.intensity   = (lampsOn && (f === "ALL" || f === "GF")) ? 1.45 : 0;
+    interiorLights.ffLeft.intensity    = (lampsOn && (f === "ALL" || f === "FF")) ? 1.75 : 0;
+    interiorLights.ffRight.intensity   = (lampsOn && (f === "ALL" || f === "FF")) ? 1.75 : 0;
+    interiorLights.sfKitchen.intensity = (lampsOn && (f === "ALL" || f === "SF")) ? 1.45 : 0;
+
+    // Update dimension line material for high contrast in Night vs Day
+    [floorGroups.DIMS_ALL, floorGroups.DIMS_GF, floorGroups.DIMS_FF, floorGroups.DIMS_SF].forEach(dg => {
+      dg.traverse(obj => {
+        if (obj.userData && obj.userData._isDimLine) {
+          obj.material = night ? MAT.dimLineNight : MAT.dimLine;
+        }
+      });
+    });
+
+    // Update buttons
+    const nb = document.getElementById("btn-night");
+    nb.textContent = night ? "☀" : "🌙";
+    nb.classList.toggle("night-active", night);
+    document.getElementById("btn-menu-day").classList.toggle("active", !night);
+    document.getElementById("btn-menu-night").classList.toggle("active", night);
+    requestRender();
+  }
+
+  /* --------------------------------------------------------------------------
+     7. VISIBILITY, FLOOR ISOLATION, FLOOR-AWARE DIMS, CUTAWAY & AUDIT
+  -------------------------------------------------------------------------- */
+  function applyVisibilityAndAudit() {
+    const f = state.activeFloor;
+    floorGroups.SITE.visible = state.layers.site && (f === "ALL" || f === "GF");
+    floorGroups.GF.visible = (f === "ALL" || f === "GF");
+    floorGroups.FF.visible = (f === "ALL" || f === "FF");
+    floorGroups.SF.visible = (f === "ALL" || f === "SF");
+    floorGroups.ROOF.visible = (f === "ALL") && state.layers.roof && !state.cutaway;
+    floorGroups.GRID.visible = state.layers.grid;
+
+    // Floor-aware dimension visibility: show ONLY the matching floor's clean chain!
+    floorGroups.DIMS_ALL.visible = state.showDims && f === "ALL";
+    floorGroups.DIMS_GF.visible  = state.showDims && f === "GF";
+    floorGroups.DIMS_FF.visible  = state.showDims && f === "FF";
+    floorGroups.DIMS_SF.visible  = state.showDims && f === "SF";
+
+    allTaggedMeshes.forEach((mesh) => {
+      const meta = mesh.userData;
+      const cat = meta.category;
+      let vis = state.layers[cat] !== false;
+
+      if (meta.id === "FF-STAIR-ARRIVAL" && f !== "FF") vis = false;
+      if (meta.id === "SF-STAIR-ARRIVAL" && f !== "SF") vis = false;
+      if (state.cutaway && (meta.id.includes("GLASS-FACADE") || meta.id.includes("ACP-BOARD") || meta.id.includes("SHUTTER"))) {
+        vis = false;
+      }
+      mesh.visible = vis;
+
+      const isSelected = state.selectedGroup && meta._rootGroup === state.selectedGroup;
+      if (!isSelected) {
+        if (state.auditMode && (meta.status === "ASSUMED" || meta.status === "UNCONFIRMED" || meta.status === "UNKNOWN")) {
+          mesh.material = MAT.assumedAudit;
+        } else {
+          mesh.material = mesh._origMat;
+        }
+      }
+    });
+
+    // Update HTML label visibility
+    const activeDimKey = f === "ALL" ? "DIMS_ALL" : (f === "GF" ? "DIMS_GF" : (f === "FF" ? "DIMS_FF" : "DIMS_SF"));
+    labelRecords.forEach((rec) => {
+      let vis = true;
+      if (rec.layerKey === "dims") {
+        vis = state.showDims && rec.floorKey === activeDimKey;
+      } else {
+        vis = state.layers.annotations;
+        if (f !== "ALL" && rec.floorKey !== f && !(f === "GF" && rec.floorKey === "SITE")) vis = false;
+      }
+      rec.el.style.display = vis ? "block" : "none";
+    });
+
+    applyLightingTheme();
+  }
+
+  /* --------------------------------------------------------------------------
+     8. GROUP-LEVEL GOLDEN-YELLOW TAP-TO-INSPECT (USER FEEDBACK #10!)
+  -------------------------------------------------------------------------- */
+  const raycaster = new THREE.Raycaster();
+  const pointerNDC = new THREE.Vector2();
+
+  function clearSelection() {
+    if (state.selectedGroup) {
+      state.selectedGroup.traverse(child => {
+        if (child.isMesh && child.userData) {
+          child.material = state.auditMode && child.userData.status !== "VERIFIED"
+            ? MAT.assumedAudit
+            : child._origMat;
+        }
+      });
+      state.selectedGroup = null;
+    }
+  }
+
+  function showInspector(meta) {
+    document.getElementById("insp-title").textContent = meta.label;
+    document.getElementById("insp-body").innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+        <span style="font-family:ui-monospace,monospace;font-size:12px;font-weight:700;color:#475569;">${meta.id}</span>
+        <span class="badge ${meta.status}">${meta.status}</span>
+      </div>
+      <table class="meta-table">
+        <tr><td>Floor / Level</td><td>${meta.floor}</td></tr>
+        <tr><td>Category</td><td style="text-transform:capitalize;">${meta.category}</td></tr>
+        <tr><td>Dimensions</td><td>${meta.dimensions}</td></tr>
+        <tr><td>Source Ref</td><td>${meta.source}</td></tr>
+      </table>
+      <div class="note-box ${meta.status !== 'VERIFIED' ? 'warn' : ''}">${meta.note || 'No additional notes.'}</div>
+    `;
+    openDrawer("drawer-inspector");
+  }
+
+  renderer.domElement.addEventListener("pointerup", (e) => {
+    if (controls.dragDist > 8) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNDC, camera);
+
+    const visiblePickables = interactableObjects.filter(m => {
+      let cur = m;
+      while (cur) { if (!cur.visible) return false; cur = cur.parent; }
+      return true;
+    });
+
+    const hits = raycaster.intersectObjects(visiblePickables, false);
+    if (hits.length > 0) {
+      const hitMeta = hits[0].object.userData;
+      clearSelection();
+      state.selectedGroup = hitMeta._rootGroup || hits[0].object;
+      state.selectedGroup.traverse(child => {
+        if (child.isMesh) child.material = MAT.highlight;
+      });
+      showInspector(hitMeta);
+      requestRender();
+    } else {
+      clearSelection();
+      requestRender();
+    }
+  });
+
+  /* --------------------------------------------------------------------------
+     9. CAMERA PRESETS & GUIDED CLIENT PRESENTATION TOUR
+  -------------------------------------------------------------------------- */
+  function getActiveCenter() {
+    const W = ft(MODEL_MANIFEST.planX.totalWidth);
+    const D = ft(MODEL_MANIFEST.planZ.enclosedFacadeDepth);
+    const V = MODEL_MANIFEST.vertical;
+    const totalH = ft(V.gfHeight + V.ffHeight + V.sfHeight);
+    if (state.activeFloor === "GF") return new THREE.Vector3(W / 2, ft(V.gfHeight * 0.42), D / 2);
+    if (state.activeFloor === "FF") return new THREE.Vector3(W / 2, ft(V.gfHeight + V.ffHeight * 0.42), D / 2);
+    if (state.activeFloor === "SF") return new THREE.Vector3(W / 2, ft(V.gfHeight + V.ffHeight + V.sfHeight * 0.42), D / 2);
+    return new THREE.Vector3(W / 2, totalH * 0.48, D / 2);
+  }
+
+  function setPresetView(name) {
+    const c = getActiveCenter();
+    const isSingle = state.activeFloor !== "ALL";
+    const r = isSingle ? 11.8 : 17.2;
+    if (name === "iso")   controls.setView(r, 1.12, 0.48, c);
+    if (name === "front") controls.setView(r * 0.90, Math.PI / 2 - 0.06, 0.0, c);
+    if (name === "back")  controls.setView(r * 0.90, Math.PI / 2 - 0.06, Math.PI, c);
+    if (name === "left")  controls.setView(r * 0.90, Math.PI / 2 - 0.06, -Math.PI / 2, c);
+    if (name === "right") controls.setView(r * 0.90, Math.PI / 2 - 0.06, Math.PI / 2, c);
+    if (name === "top")   controls.setView(r * 0.95, 0.09, 0.0, c);
+  }
+
+  function getTourStops() {
+    const W = ft(MODEL_MANIFEST.planX.totalWidth);
+    const D = ft(MODEL_MANIFEST.planZ.enclosedFacadeDepth);
+    const V = MODEL_MANIFEST.vertical;
+    const yFF = ft(V.gfHeight), ySF = ft(V.gfHeight + V.ffHeight), totalH = ft(V.gfHeight + V.ffHeight + V.sfHeight);
+    return [
+      {
+        title: "Daylight Frontage (G+2)",
+        desc: "Full 27'-9\" wide G+2 commercial frontage with ground veranda, live chaat/chay counters, ACP signboard fascia, and clear glass upper floors.",
+        floor: "ALL", night: false, cutaway: false, explode: false, dims: false,
+        view: [16.8, 1.18, 0.42, new THREE.Vector3(W / 2, totalH * 0.46, D / 2)]
+      },
+      {
+        title: "Entrance & Live Counters",
+        desc: "Street-facing herringbone footpath (3'-9\") and covered veranda (3'-0\") with staffed Live Chaat and Live Chay counters greeting customers.",
+        floor: "GF", night: false, cutaway: false, explode: false, dims: false,
+        view: [9.8, 1.16, 0.25, new THREE.Vector3(W * 0.56, 1.2, D + 0.3)]
+      },
+      {
+        title: "Ground Floor Plan (16 Seats + Showcase)",
+        desc: "Ground level combines 16-person cafe seating, framed L-shaped glass display counter with staff space, W.C., spiral staircase, and 200 mm steel I-beams.",
+        floor: "GF", night: false, cutaway: false, explode: false, dims: true,
+        view: [11.6, 0.85, 0.15, new THREE.Vector3(W / 2, 1.0, D * 0.55)]
+      },
+      {
+        title: "1st Floor Dining Hall (32 Seats)",
+        desc: "Open-plan dining for 32 guests (4 rear booths + 8 two-seaters extending into the 3'-0\" glass-facade bay) plus an upper Live Chaat counter.",
+        floor: "FF", night: false, cutaway: true, explode: false, dims: true,
+        view: [11.5, 0.88, 0.18, new THREE.Vector3(W / 2, yFF + 1.0, D * 0.52)]
+      },
+      {
+        title: "2nd Floor — Proposed Kitchen Zone",
+        desc: "Open 19'-3\" × 9'-0\" core hall plus 3'-0\" extended bay supported on 150 mm steel I-sections, left unfurnished awaiting final kitchen layout.",
+        floor: "SF", night: false, cutaway: true, explode: false, dims: true,
+        view: [11.5, 0.88, -0.18, new THREE.Vector3(W / 2, ySF + 1.0, D * 0.52)]
+      },
+      {
+        title: "Exploded Structural Stack",
+        desc: "Vertical separation highlights the RCC columns, 200 mm (GF) & 150 mm (1F/2F) steel I-section beams, floor slabs, and spiral staircase alignment.",
+        floor: "ALL", night: false, cutaway: false, explode: true, dims: false,
+        view: [21.5, 1.08, 0.58, new THREE.Vector3(W / 2, totalH * 0.65, D / 2)]
+      },
+      {
+        title: "Evening / Night Cafe Ambience",
+        desc: "Peak evening view: backlit GUPTAJI CAFE signboard, warm cafe pendant lights glowing through crystal-clear glass facades, and lit live counters.",
+        floor: "ALL", night: true, cutaway: false, explode: false, dims: false,
+        view: [16.5, 1.24, -0.32, new THREE.Vector3(W / 2, totalH * 0.45, D / 2)]
+      }
+    ];
+  }
+
+  function applyTourStep(idx) {
+    const stops = getTourStops();
+    state.tourIndex = (idx + stops.length) % stops.length;
+    const s = stops[state.tourIndex];
+
+    state.activeFloor = s.floor;
+    state.nightMode = s.night;
+    state.cutaway = s.cutaway;
+    state.exploded = s.explode;
+    state.explodeTarget = s.explode ? 1 : 0;
+    state.showDims = s.dims;
+
+    document.querySelectorAll("[data-floor]").forEach(b => b.classList.toggle("active", b.dataset.floor === state.activeFloor));
+    document.getElementById("btn-explode").classList.toggle("active", state.exploded);
+    document.getElementById("btn-cutaway").classList.toggle("active", state.cutaway);
+    document.getElementById("btn-dims").classList.toggle("active", state.showDims);
+
+    document.getElementById("tour-step-badge").textContent = `STEP ${state.tourIndex + 1} / ${stops.length} • CLIENT PRESENTATION`;
+    document.getElementById("tour-title").textContent = s.title;
+    document.getElementById("tour-desc").textContent = s.desc;
+    document.getElementById("btn-tour-next").textContent = state.tourIndex === stops.length - 1 ? "Restart Tour ↻" : "Next Stop →";
+
+    applyVisibilityAndAudit();
+    controls.setView(...s.view);
+    requestRender();
+  }
+
+  function setTourMode(active) {
+    state.tourActive = active;
+    document.getElementById("tour-card").classList.toggle("active", active);
+    document.getElementById("bottom-dock").classList.toggle("hidden", active);
+    if (active) {
+      closeAllDrawers();
+      applyTourStep(0);
+    } else {
+      state.nightMode = false;
+      state.cutaway = false;
+      state.exploded = false; state.explodeTarget = 0;
+      state.activeFloor = "ALL";
+      document.querySelectorAll("[data-floor]").forEach(b => b.classList.toggle("active", b.dataset.floor === "ALL"));
+      document.getElementById("btn-explode").classList.remove("active");
+      document.getElementById("btn-cutaway").classList.remove("active");
+      applyVisibilityAndAudit();
+      setPresetView("iso");
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     10. AXIS INDICATOR HUD & SMART COLLISION-FREE LABEL PROJECTION
+  -------------------------------------------------------------------------- */
+  function drawAxisGizmo() {
+    const w = axisCanvas.width, h = axisCanvas.height;
+    axisCtx.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2, len = 42;
+
+    const invQ = camera.quaternion.clone().invert();
+    const axes = [
+      { v: new THREE.Vector3(1, 0, 0), color: "#ef4444", lbl: "X" },
+      { v: new THREE.Vector3(0, 1, 0), color: "#22c55e", lbl: "Y" },
+      { v: new THREE.Vector3(0, 0, 1), color: "#3b82f6", lbl: "Z" }
+    ];
+    axes.forEach(a => a.p = a.v.clone().applyQuaternion(invQ));
+    axes.sort((a, b) => a.p.z - b.p.z);
+
+    axes.forEach(a => {
+      const ex = cx + a.p.x * len;
+      const ey = cy - a.p.y * len;
+      axisCtx.strokeStyle = a.color;
+      axisCtx.lineWidth = 4;
+      axisCtx.beginPath(); axisCtx.moveTo(cx, cy); axisCtx.lineTo(ex, ey); axisCtx.stroke();
+      axisCtx.fillStyle = a.color;
+      axisCtx.font = "bold 20px sans-serif";
+      axisCtx.textAlign = "center";
+      axisCtx.textBaseline = "middle";
+      axisCtx.fillText(a.lbl, cx + a.p.x * (len + 14), cy - a.p.y * (len + 14));
+    });
+  }
+
+  const tmpVec = new THREE.Vector3();
+  function updateLabels() {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const placedBoxes = [];
+
+    const explodeOffset = (floorKey) => {
+      if (state.explodeProgress < 0.001) return 0;
+      const step = 2.6 * state.explodeProgress;
+      if (floorKey === "FF") return step;
+      if (floorKey === "SF") return step * 2;
+      if (floorKey === "ROOF") return step * 3;
+      return 0;
+    };
+
+    labelRecords.forEach(rec => {
+      if (rec.el.style.display === "none") return;
+      tmpVec.copy(rec.pos);
+      tmpVec.y += explodeOffset(rec.floorKey);
+      tmpVec.project(camera);
+      if (tmpVec.z > 1 || tmpVec.z < -1) {
+        rec.el.style.opacity = "0";
+        return;
+      }
+      let sx = (tmpVec.x * 0.5 + 0.5) * width;
+      let sy = (-tmpVec.y * 0.5 + 0.5) * height;
+
+      // Gentle 2D screen-space collision avoidance for dimension pills
+      const bw = rec.el.offsetWidth || 64;
+      const bh = rec.el.offsetHeight || 20;
+      let attempts = 0;
+      while (attempts < 4) {
+        let hit = false;
+        for (let i = 0; i < placedBoxes.length; i++) {
+          const b = placedBoxes[i];
+          if (Math.abs(sx - b.x) < (bw + b.w) * 0.52 && Math.abs(sy - b.y) < (bh + b.h) * 0.58) {
+            sy -= (bh + 4);
+            hit = true;
+            break;
+          }
+        }
+        if (!hit) break;
+        attempts++;
+      }
+      placedBoxes.push({ x: sx, y: sy, w: bw, h: bh });
+
+      rec.el.style.opacity = "1";
+      rec.el.style.left = `${sx}px`;
+      rec.el.style.top = `${sy}px`;
+    });
+  }
+
+  /* --------------------------------------------------------------------------
+     11. RENDER-ON-DEMAND LOOP
+  -------------------------------------------------------------------------- */
+  function renderLoop() {
+    rafPending = false;
+    let keepGoing = controls.update(false);
+
+    if (Math.abs(state.explodeTarget - state.explodeProgress) > 0.002) {
+      state.explodeProgress += (state.explodeTarget - state.explodeProgress) * 0.14;
+      const step = 2.6 * state.explodeProgress;
+      floorGroups.FF.position.y = step;
+      floorGroups.SF.position.y = step * 2;
+      floorGroups.ROOF.position.y = step * 3;
+      keepGoing = true;
+    } else if (state.explodeProgress !== state.explodeTarget) {
+      state.explodeProgress = state.explodeTarget;
+      const step = 2.6 * state.explodeProgress;
+      floorGroups.FF.position.y = step;
+      floorGroups.SF.position.y = step * 2;
+      floorGroups.ROOF.position.y = step * 3;
+    }
+
+    renderer.render(scene, camera);
+    drawAxisGizmo();
+    updateLabels();
+
+    if (keepGoing) requestRender();
+  }
+
+  /* --------------------------------------------------------------------------
+     12. UI WIRING & MANIFEST RENDERING
+  -------------------------------------------------------------------------- */
+  function openDrawer(id) {
+    ["drawer-menu", "drawer-inspector", "drawer-manifest"].forEach(d => {
+      document.getElementById(d).classList.toggle("open", d === id);
+    });
+  }
+  function closeAllDrawers() {
+    ["drawer-menu", "drawer-inspector", "drawer-manifest"].forEach(d => {
+      document.getElementById(d).classList.remove("open");
+    });
+  }
+  document.querySelectorAll("[data-close]").forEach(btn => btn.addEventListener("click", closeAllDrawers));
+
+  document.getElementById("btn-menu").addEventListener("click", () => openDrawer("drawer-menu"));
+  document.getElementById("btn-views-quick").addEventListener("click", () => openDrawer("drawer-menu"));
+  document.getElementById("btn-manifest").addEventListener("click", () => openDrawer("drawer-manifest"));
+
+  // Day / Night Toggles
+  document.getElementById("btn-night").addEventListener("click", () => {
+    state.nightMode = !state.nightMode;
+    applyLightingTheme();
+  });
+  document.getElementById("btn-menu-day").addEventListener("click", () => {
+    state.nightMode = false;
+    applyLightingTheme();
+  });
+  document.getElementById("btn-menu-night").addEventListener("click", () => {
+    state.nightMode = true;
+    applyLightingTheme();
+  });
+
+  // Guided Tour & Auto-Orbit Controls
+  document.getElementById("btn-start-tour").addEventListener("click", () => setTourMode(true));
+  document.getElementById("btn-tour-exit").addEventListener("click", () => setTourMode(false));
+  document.getElementById("btn-tour-prev").addEventListener("click", () => applyTourStep(state.tourIndex - 1));
+  document.getElementById("btn-tour-next").addEventListener("click", () => applyTourStep(state.tourIndex + 1));
+
+  function updateAutoRotateBtn() {
+    const b = document.getElementById("btn-autorotate");
+    b.textContent = controls.autoRotate ? "⟳ Auto-Orbit: On" : "⟳ Auto-Orbit: Off";
+    b.classList.toggle("active", controls.autoRotate);
+  }
+  document.getElementById("btn-autorotate").addEventListener("click", () => {
+    controls.autoRotate = !controls.autoRotate;
+    updateAutoRotateBtn();
+    if (controls.autoRotate) requestRender();
+  });
+
+  // Floor isolation pills (also cleanly switches floor-aware dimensions!)
+  document.querySelectorAll("[data-floor]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.activeFloor = btn.dataset.floor;
+      document.querySelectorAll("[data-floor]").forEach(b => b.classList.toggle("active", b === btn));
+      if (state.activeFloor !== "ALL" && state.exploded) {
+        state.exploded = false;
+        state.explodeTarget = 0;
+        document.getElementById("btn-explode").classList.remove("active");
+      }
+      applyVisibilityAndAudit();
+      setPresetView("iso");
+    });
+  });
+
+  document.getElementById("btn-explode").addEventListener("click", (e) => {
+    state.exploded = !state.exploded;
+    if (state.exploded && state.activeFloor !== "ALL") {
+      state.activeFloor = "ALL";
+      document.querySelectorAll("[data-floor]").forEach(b => b.classList.toggle("active", b.dataset.floor === "ALL"));
+      applyVisibilityAndAudit();
+    }
+    state.explodeTarget = state.exploded ? 1 : 0;
+    e.currentTarget.classList.toggle("active", state.exploded);
+    requestRender();
+  });
+
+  document.getElementById("btn-cutaway").addEventListener("click", (e) => {
+    state.cutaway = !state.cutaway;
+    e.currentTarget.classList.toggle("active", state.cutaway);
+    applyVisibilityAndAudit();
+  });
+
+  document.getElementById("btn-dims").addEventListener("click", (e) => {
+    state.showDims = !state.showDims;
+    e.currentTarget.classList.toggle("active", state.showDims);
+    applyVisibilityAndAudit();
+  });
+
+  function syncLabelsUI() {
+    document.getElementById("btn-labels").classList.toggle("active", state.layers.annotations);
+    const chk = document.querySelector('[data-layer="annotations"]');
+    if (chk) chk.checked = state.layers.annotations;
+  }
+  document.getElementById("btn-labels").addEventListener("click", () => {
+    state.layers.annotations = !state.layers.annotations;
+    syncLabelsUI();
+    applyVisibilityAndAudit();
+  });
+
+  document.getElementById("btn-audit-mode").addEventListener("click", (e) => {
+    state.auditMode = !state.auditMode;
+    e.currentTarget.classList.toggle("audit-active", state.auditMode);
+    document.getElementById("disclaimer-strip").textContent = state.auditMode
+      ? "AUDIT MODE: Amber elements have ASSUMED / UNCONFIRMED dimensions"
+      : "Visualisation / Coordination Model • Heights ASSUMED (Not for Construction)";
+    applyVisibilityAndAudit();
+  });
+
+  document.querySelectorAll("[data-view]").forEach(btn => {
+    btn.addEventListener("click", () => { setPresetView(btn.dataset.view); closeAllDrawers(); });
+  });
+
+  document.getElementById("btn-zoom-in").addEventListener("click", () => controls.zoomFactor(0.82));
+  document.getElementById("btn-zoom-out").addEventListener("click", () => controls.zoomFactor(1.22));
+  document.getElementById("btn-fit").addEventListener("click", () => setPresetView("iso"));
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    if (state.tourActive) setTourMode(false);
+    state.activeFloor = "ALL";
+    state.exploded = false; state.explodeTarget = 0;
+    state.cutaway = false;
+    controls.autoRotate = false;
+    updateAutoRotateBtn();
+    document.querySelectorAll("[data-floor]").forEach(b => b.classList.toggle("active", b.dataset.floor === "ALL"));
+    document.getElementById("btn-explode").classList.remove("active");
+    document.getElementById("btn-cutaway").classList.remove("active");
+    applyVisibilityAndAudit();
+    setPresetView("iso");
+  });
+
+  document.querySelectorAll("[data-layer]").forEach(chk => {
+    chk.addEventListener("change", () => {
+      state.layers[chk.dataset.layer] = chk.checked;
+      if (chk.dataset.layer === "annotations") syncLabelsUI();
+      applyVisibilityAndAudit();
+    });
+  });
+
+  function bindSlider(id, valId, key, unitFmt) {
+    const el = document.getElementById(id);
+    const out = document.getElementById(valId);
+    el.addEventListener("input", () => {
+      const v = parseFloat(el.value);
+      MODEL_MANIFEST.vertical[key] = v;
+      out.textContent = unitFmt(v);
+      buildModel();
+    });
+  }
+  bindSlider("slider-gf-h", "val-gf-h", "gfHeight", v => fmtDual(v));
+  bindSlider("slider-ff-h", "val-ff-h", "ffHeight", v => fmtDual(v));
+  bindSlider("slider-sf-h", "val-sf-h", "sfHeight", v => fmtDual(v));
+  bindSlider("slider-slab-t", "val-slab-t", "slabThickness", v => `${fmtFtIn(v)} (${Math.round(v * FT_TO_M * 1000)} mm)`);
+
+  function renderManifestDrawer() {
+    const p = MODEL_MANIFEST.project;
+    const c = MODEL_MANIFEST.coordinates;
+    const rows = MODEL_MANIFEST.discrepanciesAndUnknowns.map(r => `
+      <tr>
+        <td><strong>${r.param}</strong><br><span style="color:#64748b;">${r.source}</span></td>
+        <td>${r.value}<br><span style="color:#475569;">${r.note}</span></td>
+        <td><span class="badge ${r.status}">${r.status}</span></td>
+      </tr>
+    `).join("");
+
+    document.getElementById("manifest-body").innerHTML = `
+      <div class="note-box">
+        <strong>${p.name}</strong><br>
+        Client: ${p.client} • ${p.location}<br>
+        Drawing: ${p.drawingRef}<br>
+        Designers: ${p.designers}<br>
+        <strong>Revision:</strong> ${p.revision}
+      </div>
+      <div class="section-label">Coordinate System &amp; Origin</div>
+      <div class="note-box" style="margin-top:0;">
+        ${c.convention}<br>
+        <strong>Origin:</strong> ${c.origin}<br>
+        <strong>Units:</strong> ${c.unitsDisplay}
+      </div>
+      <div class="section-label">Verified vs. Assumed / Unconfirmed Register</div>
+      <table class="audit-table">
+        <thead><tr><th>Parameter</th><th>Value &amp; Note</th><th>Status</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="note-box warn">
+        <strong>Engineering Disclaimer:</strong> ${p.modelType}. Not a structural design, approved construction drawing, or IFC/BIM deliverable. All structural steel sections, RCC columns/footings, slab thicknesses, and vertical clearances must be coordinated and approved by the responsible architect and structural engineer before site execution.
+      </div>
+    `;
+  }
+
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    requestRender();
+  });
+
+  renderManifestDrawer();
+  buildModel();
+  setPresetView("iso");
+  controls.update(true);
+  requestRender();
+
+  setTimeout(() => { document.getElementById("status-overlay").classList.add("hidden"); }, 220);
+}
+
+window.addEventListener("error", (ev) => {
+  setStatus("3D Viewer Runtime Error", (ev.message || "Unexpected error") + (ev.lineno ? " (line " + ev.lineno + ")" : ""), true);
+});
+loadThreeJS(0);
+</script>
+</body>
+</html>
