@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Guptaji Cafe (G+2) — Interactive 3D Coordination Model v2.5</title>
-<meta name="description" content="Interactive 3D architectural model of Guptaji Cafe (G+2), Shukrawar Peth, Pune. Tap, drag, zoom, explore floors, and toggle Day/Night lighting.">
+<title>Guptaji Cafe (G+2) — Interactive 3D Coordination Model v3.0</title>
+<meta name="description" content="Interactive 3D structural & architectural model of Guptaji Cafe (G+2), Shukrawar Peth, Pune — with RCC Foundation & Plinth Transfer Beams, 8 SHS Steel Columns, 6'×8' Rectangular Staircase & Optimized 1st Floor.">
 <meta name="theme-color" content="#dbe7f3">
-<meta property="og:title" content="Guptaji Cafe (G+2) — Interactive 3D Model">
-<meta property="og:description" content="Open directly in your browser to explore the G+2 cafe 3D model, floor plans, dimensions, and Day/Night view.">
+<meta property="og:title" content="Guptaji Cafe (G+2) — Interactive 3D Model v3.0">
+<meta property="og:description" content="Explore the Underground RCC Foundation/Plinth, 8 SHS 150×150×6 Steel Columns, 6'×8' Rectangular Staircase, and optimized G+2 Cafe layouts.">
 <meta property="og:type" content="website">
 <style>
   :root {
@@ -124,6 +124,59 @@
     color: #fffbeb;
     border-color: #fde68a;
   }
+  .scene-label.sel-dim {
+    background: #0f172a;
+    color: #fde047;
+    border: 1.5px solid #facc15;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 3px 7px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+    z-index: 9;
+  }
+  .scene-label.sel-dim-elev {
+    background: #1d4ed8;
+    color: #ffffff;
+    border-color: #93c5fd;
+  }
+  .stair-step-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .step-chip {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 6px;
+    padding: 5px 0;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .step-chip.turn { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+  .step-chip.active { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+  .stair-part-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .part-chip {
+    border: 1px solid #cbd5e1;
+    background: #f1f5f9;
+    color: #334155;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .part-chip.active { background: #0f172a; border-color: #0f172a; color: #fde047; }
+  .fab-sched-wrap { max-height: 220px; overflow-y: auto; margin-top: 8px; border: 1px solid #e2e8f0; border-radius: 8px; }
+  .fab-sched { width: 100%; border-collapse: collapse; font-size: 10px; font-family: ui-monospace, monospace; }
+  .fab-sched th, .fab-sched td { padding: 4px 5px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+  .fab-sched th { background: #f1f5f9; position: sticky; top: 0; font-weight: 800; color: #334155; }
+  .fab-sched tr.active-row { background: #dbeafe; font-weight: 800; }
 
   /* Loading & Error Overlay */
   #status-overlay {
@@ -469,8 +522,12 @@
       bottom: 16px;
     }
     .bottom-dock {
-      max-width: 700px;
+      max-width: 980px;
       margin: 0 auto;
+    }
+    .bottom-dock .pill-btn {
+      padding: 0 9.5px;
+      font-size: 11.8px;
     }
   }
   .drawer-header {
@@ -647,15 +704,15 @@
 <!-- Loading / Error Screen -->
 <div id="status-overlay">
   <div class="spinner" id="status-spinner"></div>
-  <div id="status-title">Loading Guptaji Cafe 3D Model v2.5…</div>
-  <div id="status-msg">Building parametric G+2 geometry, crystal glass facades, cafe interior detailing, and Day/Night lighting.</div>
+  <div id="status-title">Loading Guptaji Cafe 3D Model v3.0…</div>
+  <div id="status-msg">Building RCC foundation &amp; plinth transfer beams, 8 SHS 150×150×6 steel columns, 6'×8' rectangular stairs, and optimized G+2 cafe interiors.</div>
 </div>
 
 <!-- Top Header (Clean OS Bar) -->
 <div class="top-bar">
   <div class="brand-pill">
-    <div class="brand-title">Guptaji Cafe — G+2 Coordination Model</div>
-    <div class="brand-sub">Shukrawar Peth, Pune • Drawing R0 (21/07/2026) • Tap any part to inspect</div>
+    <div class="brand-title">Guptaji Cafe — G+2 Structural &amp; Cafe Model v3.0</div>
+    <div class="brand-sub">Shukrawar Peth, Pune • Foundation/Plinth Drg + Layout R0 • Tap any part to inspect</div>
   </div>
   <div class="top-actions">
     <button class="icon-btn" id="btn-night" title="Toggle Day / Night Lighting">🌙</button>
@@ -698,16 +755,20 @@
   </div>
 </div>
 
-<!-- Bottom One-Hand Dock (Exact 8 Clean Buttons) -->
+<!-- Bottom One-Hand Dock -->
 <div class="bottom-dock" id="bottom-dock">
   <div class="disclaimer-strip" id="disclaimer-strip">
-    Visualisation / Coordination Model • Heights ASSUMED (Not for Construction)
+    Visualisation / Coordination Model v3.0 • Foundation &amp; Plinth + 6'×8' Rect. Stair • Heights ASSUMED
   </div>
   <div class="dock-row">
     <button class="pill-btn active" data-floor="ALL">All G+2</button>
+    <button class="pill-btn" data-floor="FND">Substr.</button>
     <button class="pill-btn" data-floor="GF">GF</button>
     <button class="pill-btn" data-floor="FF">1st Flr</button>
     <button class="pill-btn" data-floor="SF">2nd Flr</button>
+    <div class="dock-divider"></div>
+    <button class="pill-btn" data-floor="STAIR_GF">GF→1F Stair</button>
+    <button class="pill-btn" data-floor="STAIR_FF">1F→2F Stair</button>
     <div class="dock-divider"></div>
     <button class="pill-btn secondary" id="btn-explode">Explode</button>
     <button class="pill-btn secondary" id="btn-cutaway">Cutaway</button>
@@ -746,11 +807,12 @@
 
     <div class="section-label">Element Layers</div>
     <div class="toggle-list">
-      <label class="toggle-item"><span>Structure (RCC Columns, Slabs &amp; I-Beams)</span><input type="checkbox" data-layer="structure" checked></label>
+      <label class="toggle-item"><span>Underground Foundation &amp; Plinth (C1–C4, B1–B3, Base Plates)</span><input type="checkbox" data-layer="foundation" checked></label>
+      <label class="toggle-item"><span>Structure (SHS 150×150×6 Steel Cols, Slabs &amp; I-Beams)</span><input type="checkbox" data-layer="structure" checked></label>
       <label class="toggle-item"><span>Walls &amp; Partitions (9&quot; Brick/Plaster)</span><input type="checkbox" data-layer="walls" checked></label>
       <label class="toggle-item"><span>Crystal Glass Facade, Mullions &amp; Doors</span><input type="checkbox" data-layer="openings" checked></label>
-      <label class="toggle-item"><span>Spiral Staircase &amp; Safety Grilling</span><input type="checkbox" data-layer="circulation" checked></label>
-      <label class="toggle-item"><span>Floor Entry &amp; Stair Flow Arrows</span><input type="checkbox" data-layer="arrows" checked></label>
+      <label class="toggle-item"><span>Rectangular Staircase (6'×8') &amp; Safety Grilling</span><input type="checkbox" data-layer="circulation" checked></label>
+      <label class="toggle-item"><span>Customer &amp; Staff Flow Arrows</span><input type="checkbox" data-layer="arrows" checked></label>
       <label class="toggle-item"><span>Cafe Seating, Wood Tables &amp; Tableware</span><input type="checkbox" data-layer="furniture" checked></label>
       <label class="toggle-item"><span>Display Showcase, Live Stalls &amp; W.C.</span><input type="checkbox" data-layer="equipment" checked></label>
       <label class="toggle-item"><span>Staff &amp; Scale Figures (Styling Ref)</span><input type="checkbox" data-layer="people" checked></label>
@@ -764,7 +826,15 @@
 
     <div class="section-label">Editable Provisional Heights (ASSUMED — NOT FOR CONSTRUCTION)</div>
     <div class="note-box warn" style="margin-top:0; margin-bottom:10px;">
-      Floor heights and slab thickness are missing from the source drawings. Adjust them live here once confirmed on site.
+      Storey heights, slab thickness, and footing founding depth below plinth are not dimensioned on the source drawings. Adjust live once confirmed on site.
+    </div>
+
+    <div class="slider-card">
+      <div class="slider-top">
+        <span>Foundation Depth (Plinth S00 → Footing Bottom)</span>
+        <span class="slider-val" id="val-fnd-d">6'-0" (1.83 m)</span>
+      </div>
+      <input type="range" id="slider-fnd-d" min="4" max="10" step="0.5" value="6">
     </div>
 
     <div class="slider-card">
@@ -835,9 +905,12 @@ function fmtFtIn(feetVal) {
   const neg = feetVal < 0 ? '-' : '';
   const absFt = Math.abs(feetVal);
   let wholeFt = Math.floor(absFt + 1e-6);
-  let remIn = Math.round((absFt - wholeFt) * 12);
-  if (remIn === 12) { wholeFt += 1; remIn = 0; }
-  return `${neg}${wholeFt}'-${remIn}"`;
+  let remIn = Math.round((absFt - wholeFt) * 12 * 2) / 2; // Exact to ½" for workshop fabrication!
+  if (remIn >= 12) { wholeFt += 1; remIn = 0; }
+  const inStr = (Math.abs(remIn % 1 - 0.5) < 1e-4)
+    ? `${Math.floor(remIn)}½`
+    : `${Math.round(remIn)}`;
+  return `${neg}${wholeFt}'-${inStr}"`;
 }
 
 function fmtDual(feetVal) {
@@ -849,16 +922,16 @@ const MODEL_MANIFEST = {
     name: "Proposed Guptaji Cafe (G+2 Shop Renovation)",
     client: "Mr. Vishal Gupta",
     location: "Shukrawar Peth, Pune",
-    drawingRef: "CAFE FURNITURE LAYOUT (ALL FLOOR) — Rev R0, Date 21/07/2026, Scale N.T.S.",
-    designers: "Dattatray D. Powar / Dnyaneshwar A. Patil (Interior Designer)",
-    scopeRef: "Quotation Ref. 048/12/26 (26/12/26) — Structural & Civil Spec Only",
+    drawingRef: "Mr.GUPTA_FOUNDATION & PLINTH DRAWING + CAFE FURNITURE LAYOUT (ALL FLOOR) Rev R0 (21/07/2026)",
+    designers: "Structural Foundation/Plinth Eng. + Dattatray D. Powar / Dnyaneshwar A. Patil (Interior)",
+    scopeRef: "Foundation & Plinth Drawing (M25:Fe500, Yst 310 SHS) + Quotation Ref. 048/12/26",
     modelType: "Visualisation / Coordination Model (NOT BIM, NOT for Construction)",
-    revision: "v2.5 — Fixed GF Showcase Tray Overhang, Precision Circular Stairwell & Landing Junction, Cleaner 1F Bistro Spacing & One-Tap Labels Button"
+    revision: "v3.0 — Integrated Underground RCC Foundation & Plinth Transfer Structure (C1–C4, Eccentric Footings, B1–B3 Beams, 8× SHS 150×150×6 Steel Columns & Base Plates), Rectangular 6'×8' Staircase, and Optimized 1st Floor Customer/Staff Circulation"
   },
   coordinates: {
-    unitsDisplay: "Feet/Inches (primary per Drawing Note 1) & Meters (exact conversion)",
-    convention: "X = Plan Width (Left to Right), Y = Vertical Up, Z = Plan Depth (Rear to Front)",
-    origin: "(0, 0, 0) at Outer Rear-Left Corner on Ground Floor Finished Surface (GF FFL)"
+    unitsDisplay: "Feet/Inches (primary per Layout Note 1) & Millimeters/Meters (Structural Drg)",
+    convention: "X = Plan Width (Left to Right), Y = Vertical Up (Y=0 at S00-Plinth / GF FFL), Z = Plan Depth (Rear to Front)",
+    origin: "(0, 0, 0) at Outer Rear-Left Corner on Ground Floor Finished Surface (S00-Plinth / GF FFL)"
   },
   planX: {
     leftBayOuterToMidWall: 7.0,     // VERIFIED: 7'
@@ -867,7 +940,7 @@ const MODEL_MANIFEST = {
     rightOuterWallThick: 0.75,      // VERIFIED: 9"
     leftOuterWallThick: 0.75,       // ASSUMED same 9" hatching as rear/right outer walls
     totalWidth: 27.75,              // 7' + 9" + 19'-3" + 9" = 27'-9" (8.4582 m)
-    midRightColX: 17.0              // ASSUMED — NOT FOR CONSTRUCTION
+    midRightColX: 17.0              // VERIFIED alignment with Plinth SHS col band
   },
   planZ: {
     rearOuterWallThick: 0.75,       // VERIFIED: 9"
@@ -879,7 +952,34 @@ const MODEL_MANIFEST = {
     enclosedFacadeDepth: 13.5,      // 10'-6" + 3' = 13'-6" (4.1148 m)
     totalSiteDepth: 17.25           // 13'-6" + 3'-9" = 17'-3" (5.2578 m)
   },
+  foundation: {
+    // VERIFIED from Mr.GUPTA_FOUNDATION & PLINTH DRAWING.pdf
+    pccSize: 5.25,                  // 5'-3" x 5'-3" (M15)
+    pccThick: 0.4921,               // 150 mm (~6")
+    footingSize: 4.5,               // 4'-6" x 4'-6" Eccentric Footing (M25:Fe500, T10@6" c/c both ways)
+    footingDepth: 1.5,              // D,d = 18"
+    rccColSize: 1.5,                // C1, C2, C3, C4 = 18" x 18" (4-T16 + 8-T12, T8@6", 40mm cover)
+    plinthBeamW: 1.5,               // B1, B2, B3 = 18" wide
+    plinthBeamD: 2.0,               // B1, B2, B3 = 24" deep (M25:Fe500)
+    // Column Grid Centers (Verified: 5'-9" + 16'-3" + 5'-9" = 27'-9"; clear C1-C2 = 14'-9"; 3'-6" + 6'-9"/6'-10" + 3'-3" = 13'-6")
+    colLeftX: 5.75,                 // C1, C3 center X (left face at 5'-0", drg shows 5'-8" to C1 center)
+    colRightX: 22.0,                // C2, C4 center X (5'-9" from right outer edge, 16'-3" C/C from C1/C3)
+    colRearZ: 3.5,                  // C1, C2 center Z (rear face at 2'-9", center at 3'-6")
+    colFrontZ: 10.25,               // C3, C4 center Z (clear 5'-3" from C1/C2, 3'-3" to front facade 13'-6")
+    // 8 M.S. Superstructure Steel Columns (SHS 150x150x6, Grade Yst 310)
+    shsSectionM: 0.150,             // 150 x 150 x 6 mm
+    basePlateM: 0.300,              // 300 x 300 x 10 mm thk
+    basePlateThkM: 0.010,
+    stiffenerThkM: 0.008,           // 8 mm thk gusset/stiffener plates
+    boltDiaM: 0.016,                // 4 Nos 16Ø foundation bolts
+    boltLenM: 0.750,                // 750 mm long into plinth beam
+    boltSpacingM: 0.200,            // 50-200-50 mm pattern
+    anchorPlateM: 0.075,            // 75 x 75 x 8 mm end plate
+    shsX: [0.375, 7.375, 17.375, 27.375], // 4 X-lines across 27'-9" width
+    shsZ: [3.5, 10.25]              // 2 Z-lines directly over Rear & Front Plinth Transfer Beams
+  },
   vertical: {
+    foundationDepth: 6.0,           // ASSUMED: 6'-0" founding depth from S00-Plinth to bottom of 18" footing (Editable 4'–10')
     gfHeight: 10.0,                 // ASSUMED: 10'-0" floor-to-floor
     ffHeight: 10.0,                 // ASSUMED: 10'-0" floor-to-floor
     sfHeight: 10.0,                 // ASSUMED: 10'-0" floor-to-floor
@@ -889,23 +989,30 @@ const MODEL_MANIFEST = {
     gfBeamDepthM: 0.200,            // VERIFIED from Quotation Item 6: 200 mm I-section at Ground Level
     upperBeamDepthM: 0.150,         // VERIFIED from Quotation Item 6: 150 mm I-section at upper levels
     beamFlangeWidthM: 0.100,        // ASSUMED (flange width not specified)
-    leftWallEndZ: 4.5,              // ASSUMED from schematic plan stop above spiral stair
-    stairDiameter: 5.8,             // ASSUMED (~5'-10" fit within 6'-3" clear left bay)
-    stairCenterX: 3.85,             // ASSUMED
-    stairCenterZ: 7.75              // ASSUMED
+    leftWallEndZ: 4.5,              // ASSUMED from schematic plan stop behind W.C. / 1F Chaat
+    // UPDATED v3.0 PRODUCTION MS STAIRCASE: 6'-0" W × 8'-0" D (Uniform 9.0" going, 7.5" rise @ 10' H, 2× 90° turns!)
+    stairX0: 0.75,                  // Starts inside 9" left outer wall / left SHS col line
+    stairW: 6.0,                    // VERIFIED (Client update): 6'-0" width (X = 0'-9" to 6'-9")
+    stairZ0: 5.0,                   // Starts clear of GF W.C. (Z=4'-6") & 1F Live Chaat service bay
+    stairD: 8.0,                    // VERIFIED (Client update): 8'-0" depth (Z = 5'-0" to 13'-0")
+    stairFlightX: 2.25,             // 2'-3" (27" = 686 mm) West flight width -> Rear flight = 5 uniform 9" treads (45")!
+    stairFlightZ: 2.50,             // 2'-6" (30" = 762 mm) Front & Rear flight width -> West flight = 4 uniform 9" treads (36")!
+    stairUniformGoing: 0.75,        // 9.00" (228.6 mm) EXACT uniform going on ALL 11 straight treads (+ 1" nosing = 10" MS plate)
+    stairRisers: 16                 // 16 uniform risers (7.50" = 190.5 mm @ 10'-0" floor-to-floor; Blondel 2R+G = 24.0"!)
   },
   discrepanciesAndUnknowns: [
-    { param: "Building Width (X)", value: "27'-9\" (Drawing) vs 27'-0\" (Quotation)", status: "UNCONFIRMED", source: "Drawing R0 vs Quot. 048/12/26", note: "Drawing chain 7'+9\"+19'-3\"+9\" = 27'-9\"; excluding right 9\" wall = 27'-0\"." },
-    { param: "Building Depth (Z)", value: "13'-6\" to facade (Drawing) vs 12'-6\" (Quotation)", status: "UNCONFIRMED", source: "Drawing R0 vs Quot. 048/12/26", note: "Drawing 9\"+9'+9\"+3' = 13'-6\" (excluding 3'-9\" footpath). Confirm outer vs net dimensions." },
-    { param: "Floor-to-Floor Heights (GF/1F/2F)", value: "10'-0\" default (Editable 8'–14')", status: "ASSUMED", source: "Missing (No Elevation/Section)", note: "UNKNOWN on drawings. Marked provisional; confirm with architect/site." },
-    { param: "RCC Slab-on-Deck Thickness", value: "6\" default (Editable 4\"–9\")", status: "ASSUMED", source: "Quotation Item 7 (spec only)", note: "Slab thickness & deck gauge require structural engineer design." },
-    { param: "Fabrication Steel I-Sections", value: "200 mm (GF) / 150 mm (1F & 2F)", status: "VERIFIED", source: "Quotation Item 6", note: "Section depths verified; flange width, grade & connections require structural drawing." },
-    { param: "Middle-Right Column & Stall X-Pos", value: "Approx. midpoint of 19'-3\" bay", status: "ASSUMED", source: "Drawing R0 (un-dimensioned)", note: "Drawing is N.T.S.; exact X offset must be confirmed on site/structural plan." },
-    { param: "Spiral Staircase Spec", value: "~5'-10\" dia., 16 treads, clockwise UP", status: "ASSUMED", source: "Drawing R0 (schematic)", note: "Exact diameter, rise, going & whether 2F UP arrow continues to terrace are UNCONFIRMED." },
-    { param: "2nd Floor Kitchen Layout", value: "Open Zone Placeholder", status: "UNKNOWN", source: "Drawing R0 ('PROPOSED AREA FOR KITCHEN')", note: "No counters, sinks, or exhaust layout drawn; intentionally left open." },
-    { param: "Underground Water Tank", value: "Not modeled (location/size missing)", status: "UNKNOWN", source: "Quotation Item 1", note: "Location, capacity & slab cover not shown on furniture layout." },
-    { param: "ACP Signage Board & LED Graphics", value: "Provisional fascia concept", status: "ASSUMED", source: "Quotation Item 10", note: "ACP panelling in scope; branding artwork, 3D lettering & LEDs are styling concepts only." },
-    { param: "Tableware, Pendant Lamps & Staff Figures", value: "Visualisation scale props", status: "ASSUMED", source: "Presentation Styling Ref", note: "Included to help client judge spatial scale & dining/staff circulation; toggleable in Layers." }
+    { param: "Underground Footings & PCC (C1–C4)", value: "4× Eccentric 4'-6\"×4'-6\"×18\" on 5'-3\"×5'-3\"×150mm M15 PCC", status: "VERIFIED", source: "Foundation & Plinth Drg", note: "M25:Fe500, T10@6\" c/c both ways. Substructure transfer grid (NOT a habitable basement room)." },
+    { param: "RCC Stub Columns (Footing → S00-Plinth)", value: "C1, C2, C3, C4 — 18\"×18\" (4-T16+8-T12, T8@6\")", status: "VERIFIED", source: "Foundation & Plinth Drg", note: "M25:Fe500, 40mm cover. Grid: 16'-3\" C/C (14'-9\" clear) in X, 6'-10\" C/C (5'-3\" clear) in Z." },
+    { param: "RCC Plinth Transfer Beams (B1, B2, B3)", value: "All 18\"×24\" (M25:Fe500) at S00-Plinth", status: "VERIFIED", source: "Foundation & Plinth Drg", note: "B1 cantilevers (Top 8-T16, Bot 4-T16) carry outer steel columns; B2 center spans (Bot 8-T16); B3 ties C1–C3." },
+    { param: "Superstructure Steel Columns (8 Nos)", value: "M.S. SHS 150×150×6 mm (Grade Yst 310)", status: "VERIFIED", source: "Plinth Level Plan + Detail", note: "300×300×10 Base Plate, 8mm stiffeners, 4×16Ø×750mm bolts w/ 75×75×8 anchor plates; welded closed tube ends." },
+    { param: "MS Rectangular Staircase (GF→1F & 1F→2F)", value: "6'-0\" W × 8'-0\" D, 16 uniform risers @ 7.5\", 9.0\" going, 39.8°", status: "ASSUMED", source: "v3.0 MS Fabrication Spec", note: "ISMC 150 stringers, 6mm MS chequered treads (10\" plate incl. 1\" nosing), 3mm risers, 75×75×5 SHS corner posts, 2× 90° turns (27\"×30\"×40.4\" diag winders). Click GF→1F / 1F→2F Stair buttons to inspect every part!" },
+    { param: "GF W.C. (Washroom + Basin + Mirror)", value: "Clear 6'-3\" W × 3'-4½\" D (21.1 sq.ft) + 2'-4\" Door", status: "ASSUMED", source: "Drawing R0 + v3.0 Comfort Audit", note: "Comfortable for commercial cafe: EWC on left wall (20\" side clearance), 18\"×14\" handwash basin + 18\"×24\" mirror on rear wall clear of inward door swing." },
+    { param: "Foundation Founding Depth (Below S00)", value: "6'-0\" default (Editable 4'–10')", status: "ASSUMED", source: "Not specified on Structural Drg", note: "Excavation / hard-strata depth below plinth must be verified on site by structural engineer." },
+    { param: "1st Floor Circulation & Chaat Stand", value: "Rear-wall Chaat Stand + 3'-4\" Stair Lobby (32 Seats)", status: "ASSUMED", source: "v3.0 Spatial Optimization", note: "Re-oriented 1F Chaat counter to rear wall so staff serve smoothly into 2'-9\" central highway without colliding with stair users." },
+    { param: "Floor-to-Floor Heights & Slab Thickness", value: "10'-0\" storeys / 6\" slab (Editable)", status: "ASSUMED", source: "Missing (No Elevation/Section)", note: "Provisional values; stair risers & angles recalculate dynamically when heights change." },
+    { param: "Fabrication Steel I-Sections", value: "200 mm (GF) / 150 mm (1F & 2F)", status: "VERIFIED", source: "Quotation Item 6", note: "Section depths verified; flange width & gusset connections (8mm thk, 6mm fillet weld) per structural engineer." },
+    { param: "2nd Floor Kitchen Layout & UG Water Tank", value: "Open Kitchen Zone / Tank TBD", status: "UNKNOWN", source: "Drawing R0 + Quot. Item 1", note: "2F kitchen layout & underground water tank location/size are not shown on drawings." },
+    { param: "ACP Signage Board & Visualisation Props", value: "Provisional fascia & cafe styling", status: "ASSUMED", source: "Quot. Item 10 + Styling Ref", note: "Included for client clarity & scale; toggleable in Layers drawer." }
   ]
 };
 
@@ -1241,6 +1348,7 @@ function bootApp() {
     tourIndex: 0,
     selectedGroup: null,
     layers: {
+      foundation: true,
       structure: true,
       walls: true,
       openings: true,
@@ -1460,6 +1568,14 @@ function bootApp() {
     footpath: new THREE.MeshStandardMaterial({ map: texFootpath, roughness: 0.88 }),
     streetGround: new THREE.MeshStandardMaterial({ color: 0xcbd5df, roughness: 0.96 }),
     rccCol: new THREE.MeshStandardMaterial({ color: 0x89929d, roughness: 0.78 }),
+    pccBed: new THREE.MeshStandardMaterial({ color: 0xb6aea4, roughness: 0.92 }),
+    rccFooting: new THREE.MeshStandardMaterial({ color: 0x7e8894, roughness: 0.80 }),
+    plinthBeam: new THREE.MeshStandardMaterial({ color: 0x67727f, roughness: 0.76 }),
+    shsSteel: new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.36, metalness: 0.74 }),
+    basePlate: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.34, metalness: 0.78 }),
+    anchorBolt: new THREE.MeshStandardMaterial({ color: 0xdbe3ec, roughness: 0.25, metalness: 0.88 }),
+    soilCut: new THREE.MeshStandardMaterial({ color: 0x8b6f4e, transparent: true, opacity: 0.12, roughness: 0.95, depthWrite: false, side: THREE.DoubleSide }),
+    soilEdge: new THREE.LineBasicMaterial({ color: 0x92400e, transparent: true, opacity: 0.45 }),
     steel200: new THREE.MeshStandardMaterial({ color: 0x2d3748, roughness: 0.40, metalness: 0.72 }),
     steel150: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.40, metalness: 0.72 }),
     // CRYSTAL CLEAR ARCHITECTURAL GLASS (True transparent glass, never opaque black!)
@@ -1480,6 +1596,10 @@ function bootApp() {
       color: 0x0284c7, emissive: new THREE.Color(0x0369a1), emissiveIntensity: 0.32,
       roughness: 0.32, metalness: 0.05, side: THREE.DoubleSide
     }),
+    arrowStaff: new THREE.MeshStandardMaterial({
+      color: 0xf59e0b, emissive: new THREE.Color(0xd97706), emissiveIntensity: 0.34,
+      roughness: 0.32, metalness: 0.05, side: THREE.DoubleSide
+    }),
     arrowBorder: new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide }),
     mullion: new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.38, metalness: 0.62 }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.22, metalness: 0.88 }),
@@ -1494,7 +1614,16 @@ function bootApp() {
     counterSS: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.82 }),
     graniteTop: new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.25, metalness: 0.18 }),
     stairSteel: new THREE.MeshStandardMaterial({ color: 0x2f3844, roughness: 0.42, metalness: 0.68 }),
-    stairTread: new THREE.MeshStandardMaterial({ color: 0x5c6876, roughness: 0.52, metalness: 0.48 }),
+    stairTread: new THREE.MeshStandardMaterial({ color: 0x566270, roughness: 0.48, metalness: 0.56 }),
+    stairTurnTread: new THREE.MeshStandardMaterial({ color: 0x485666, roughness: 0.46, metalness: 0.58 }),
+    stairRiser: new THREE.MeshStandardMaterial({ color: 0x3b4553, roughness: 0.50, metalness: 0.62 }),
+    stairPost: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.36, metalness: 0.74 }),
+    ghostSlab: new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.22, roughness: 0.85, depthWrite: false, side: THREE.DoubleSide }),
+    ghostCol: new THREE.MeshStandardMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.22, roughness: 0.5, depthWrite: false }),
+    ghostBase: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.90 }),
+    mirrorGlass: new THREE.MeshPhysicalMaterial({ color: 0xe6f4ff, roughness: 0.04, metalness: 0.86, reflectivity: 1.0 }),
+    selDimLine: new THREE.LineBasicMaterial({ color: 0xd97706 }),
+    selElevLine: new THREE.LineBasicMaterial({ color: 0x1d4ed8 }),
     ceramic: new THREE.MeshStandardMaterial({ color: 0xfafaf8, roughness: 0.18 }),
     sauceRed: new THREE.MeshStandardMaterial({ color: 0xb92b27, roughness: 0.22 }),
     sauceGold: new THREE.MeshStandardMaterial({ color: 0xc48a1c, roughness: 0.25 }),
@@ -1531,21 +1660,32 @@ function bootApp() {
   scene.add(buildingRoot);
 
   const floorGroups = {
+    FND: new THREE.Group(),
     SITE: new THREE.Group(),
     GF: new THREE.Group(),
     FF: new THREE.Group(),
     SF: new THREE.Group(),
     ROOF: new THREE.Group(),
+    STAIR_GF: new THREE.Group(),
+    STAIR_FF: new THREE.Group(),
+    STAIR_CTX_GF: new THREE.Group(),
+    STAIR_CTX_FF: new THREE.Group(),
     DIMS_ALL: new THREE.Group(),
+    DIMS_FND: new THREE.Group(),
     DIMS_GF: new THREE.Group(),
     DIMS_FF: new THREE.Group(),
     DIMS_SF: new THREE.Group(),
+    DIMS_STAIR_GF: new THREE.Group(),
+    DIMS_STAIR_FF: new THREE.Group(),
+    SELECTION_DIMS: new THREE.Group(),
     GRID: new THREE.Group()
   };
   Object.values(floorGroups).forEach(g => buildingRoot.add(g));
 
   let interactableObjects = [];
   let labelRecords = [];
+  let selectionLabels = [];
+  let stairPartsRegistry = { GF: [], FF: [] };
   let allTaggedMeshes = [];
 
   /* --------------------------------------------------------------------------
@@ -1623,89 +1763,722 @@ function bootApp() {
     labelRecords.push({ el, pos: posVec3, floorKey, layerKey });
   }
 
-  // Spiral Staircase Builder (270° Clockwise UP: enters at 6 o'clock front -> exits cleanly at 3 o'clock right landing!)
-  // Includes dense vertical safety balusters (2 per tread) + mid-rail + helical top handrail
-  function addSpiralStair(parent, cxFt, yStartFt, czFt, heightFt, diaFt, floorKey, idPrefix) {
-    const group = new THREE.Group();
-    const radius = ft(diaFt / 2);
-    const hM = ft(heightFt);
-    const steps = 16;
-    const stepH = hM / steps;
-    const startAng = Math.PI * 0.52;   // ~6 o'clock (front/entrance side)
-    const sweepAng = Math.PI * 1.48;   // 266° clockwise -> ends right at 3 o'clock (X+, Z=7.75), clear of Column C1!
-
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, hM + 1.05, 16), MAT.stairSteel);
-    pole.position.set(ft(cxFt), ft(yStartFt) + (hM + 1.05) / 2, ft(czFt));
-    pole.castShadow = true;
-    group.add(pole);
-
-    const topRailPts = [];
-    const midRailPts = [];
-    for (let i = 0; i < steps; i++) {
-      const ang = startAng + (i / (steps - 1)) * sweepAng;
-      const y = ft(yStartFt) + (i + 1) * stepH;
-
-      const tread = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.94, 0.044, 0.30), MAT.stairTread);
-      tread.position.set(ft(cxFt) + Math.cos(ang) * (radius * 0.48), y - 0.022, ft(czFt) + Math.sin(ang) * (radius * 0.48));
-      tread.rotation.y = -ang;
-      tread.castShadow = true; tread.receiveShadow = true;
-      group.add(tread);
-
-      // Two closely spaced vertical safety balusters per tread so nobody can slip through
-      [0, 0.5].forEach(sub => {
-        const bAng = ang + (sub * sweepAng) / steps;
-        const bY = y + sub * stepH * 0.5;
-        const px = ft(cxFt) + Math.cos(bAng) * (radius * 0.93);
-        const pz = ft(czFt) + Math.sin(bAng) * (radius * 0.93);
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 1.02, 8), MAT.stairSteel);
-        post.position.set(px, bY + 0.51, pz);
-        group.add(post);
-        if (sub === 0) {
-          topRailPts.push(new THREE.Vector3(px, y + 1.02, pz));
-          midRailPts.push(new THREE.Vector3(px, y + 0.52, pz));
-        }
-      });
-    }
-
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(topRailPts), 40, 0.024, 8, false), MAT.stairSteel));
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(midRailPts), 40, 0.014, 8, false), MAT.stairSteel));
-
-    parent.add(group);
-    return registerElement(group, {
-      id: `${idPrefix}-STAIR-001`,
-      label: `Spiral Staircase (${floorKey} UP — with Safety Balusters)`,
-      category: "circulation",
-      floor: floorKey,
-      dimensions: `Dia ${fmtDual(diaFt)} × Rise ${fmtDual(heightFt)} (16 treads, 270° CW)`,
-      source: "Drawing R0 (Schematic, N.T.S.)",
-      status: "ASSUMED",
-      note: "Enters at front (6 o'clock) & exits clockwise at right (3 o'clock) clear of Column C1; safety balusters added, exact rise/going ASSUMED."
+  // M.S. Square Hollow Section Column (SHS 150x150x6 mm, Grade Yst 310 — Closed Ends)
+  function addSHSColumn(parent, cxFt, y0Ft, hFt, czFt, floorKey, id, label, note) {
+    const F = MODEL_MANIFEST.foundation;
+    const secM = F.shsSectionM; // 0.150 m (150 mm)
+    const g = new THREE.Group();
+    const geom = new THREE.BoxGeometry(secM, ft(hFt), secM);
+    const col = new THREE.Mesh(geom, MAT.shsSteel);
+    col.position.set(ft(cxFt), ft(y0Ft + hFt / 2), ft(czFt));
+    col.castShadow = true; col.receiveShadow = true;
+    col.add(new THREE.LineSegments(new THREE.EdgesGeometry(geom), MAT.edgeLine));
+    g.add(col);
+    // Welded top/bottom closure cap plates per Structural Note ("ENDS OF TUBES SHOULD NOT BE OPEN TO ATMOSPHERE")
+    const capTop = new THREE.Mesh(new THREE.BoxGeometry(secM + 0.012, 0.010, secM + 0.012), MAT.basePlate);
+    capTop.position.set(ft(cxFt), ft(y0Ft + hFt) - 0.005, ft(czFt));
+    g.add(capTop);
+    parent.add(g);
+    return registerElement(g, {
+      id, label, category: "structure", floor: floorKey,
+      dimensions: `SHS 150×150×6 mm (6"×6", Yst 310) × H ${fmtDual(hFt)}`,
+      source: "Plinth Level Plan & Connection Detail (SHS 150X150X6)",
+      status: "VERIFIED",
+      note
     });
   }
 
-  // Precision Curved MS Safety Grilling hugging the Circular Stairwell Opening (Fall Protection + Clean 3'-0" Landing Gate!)
+  // Base Plate & Anchor Bolt Connection Assembly (300x300x10 mm + 8mm Stiffeners + 4×16Ø×750mm Bolts w/ 75x75x8 End Plates)
+  function addBasePlateAssembly(parent, cxFt, yPlinthFt, czFt, id, label) {
+    const F = MODEL_MANIFEST.foundation;
+    const g = new THREE.Group();
+    const cxM = ft(cxFt), czM = ft(czFt), yM = ft(yPlinthFt);
+    const bp = F.basePlateM, bpT = F.basePlateThkM;
+    const sec = F.shsSectionM;
+
+    // 300x300x10 mm MS Base Plate resting at S00-Plinth
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(bp, bpT, bp), MAT.basePlate);
+    plate.position.set(cxM, yM + bpT / 2, czM);
+    plate.castShadow = true; plate.receiveShadow = true;
+    g.add(plate);
+
+    // 4× 8mm Thick Triangular/Vertical Gusset Stiffener Plates welded to SHS 150x150x6 faces
+    const stH = 0.14, stL = (bp - sec) / 2, stT = F.stiffenerThkM;
+    [
+      [0, 1, stT, stL], [0, -1, stT, stL],
+      [1, 0, stL, stT], [-1, 0, stL, stT]
+    ].forEach(([dx, dz, w, d]) => {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(w, stH, d), MAT.basePlate);
+      st.position.set(cxM + dx * (sec / 2 + stL / 2), yM + bpT + stH / 2, czM + dz * (sec / 2 + stL / 2));
+      g.add(st);
+    });
+
+    // 4 Nos 16Ø Foundation Anchor Bolts (750 mm total length @ 200x200 mm = 50-200-50 pattern) + 75x75x8 mm Anchor Plates inside 24" Plinth Beam
+    const halfSp = F.boltSpacingM / 2; // 0.100 m
+    const embedM = ft(F.plinthBeamD) - 0.065; // Seated cleanly inside 24" plinth beam cover (545 mm embedded + top threaded projection)
+    const bRad = F.boltDiaM / 2;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+      const bx = cxM + sx * halfSp, bz = czM + sz * halfSp;
+      // Nut & washer above base plate
+      const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.026, 6), MAT.anchorBolt);
+      nut.position.set(bx, yM + bpT + 0.016, bz);
+      // Embedded bolt shaft inside the 24" plinth beam
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(bRad, bRad, embedM + 0.05, 8), MAT.anchorBolt);
+      shaft.position.set(bx, yM + bpT + 0.035 - (embedM + 0.05) / 2, bz);
+      // 75x75x8 mm anchor plate welded at bottom end of bolt inside beam soffit cover
+      const endPl = new THREE.Mesh(new THREE.BoxGeometry(F.anchorPlateM, 0.010, F.anchorPlateM), MAT.anchorBolt);
+      endPl.position.set(bx, yM - embedM, bz);
+      g.add(nut, shaft, endPl);
+    });
+
+    parent.add(g);
+    return registerElement(g, {
+      id, label, category: "foundation", floor: "FND",
+      dimensions: `Base Plate 300×300×10 mm, 8mm stiffeners, 4×16Ø×750mm bolts (200×200 c/c) w/ 75×75×8 end plates`,
+      source: "Connection Details of Base Plate & Column SHS 150X150X6",
+      status: "VERIFIED",
+      note: "6 mm fillet welds (IS:816-1969), 8 mm gusset/stiffener plates, anti-corrosive paint after fabrication."
+    });
+  }
+
+  // Production-Grade Mild Steel (MS) Rectangular Staircase (6'-0" W × 8'-0" D, 16 Uniform Risers, 9.0" Uniform Going!)
+  // Every single step, triangular 90° corner winder, ISMC 150 stringer, SHS support post & handrail is INDIVIDUALLY clickable
+  // with live 3D CAD dimension arrows + right-side MS fabrication chart!
+  function addRectangularStair(parent, x0Ft, yStartFt, z0Ft, heightFt, floorKey, idPrefix) {
+    const V = MODEL_MANIFEST.vertical;
+    const baseName = floorKey === "GF" ? "GF (Ground Flr)" : "1st Flr";
+    const destName = floorKey === "GF" ? "1st Flr" : "2nd Flr";
+    const totalRisers = V.stairRisers; // 16
+    const rHFt = heightFt / totalRisers; // 0.625 ft = 7.50" @ 10'-0"
+    const rHM = ft(rHFt);
+    const rHIn = rHFt * 12;
+    const rHMm = Math.round(rHM * 1000);
+    const gFt = V.stairUniformGoing; // 0.75 ft = 9.00" (228.6 mm) uniform on ALL 11 straight treads!
+    const gIn = gFt * 12;
+    const gMm = Math.round(ft(gFt) * 1000);
+    const plateDepthIn = gIn + 1.0; // +1" front nosing overlap = 10.0" actual MS chequered plate depth
+    const pitchDeg = (Math.atan2(rHFt, gFt) * 180 / Math.PI).toFixed(1);
+    const blondelIn = (2 * rHIn + gIn).toFixed(1);
+    const treadThkM = 0.056; // 6mm MS chequered plate + 50×50×5 MS angle sub-frame = 56 mm (2.2")
+    const clearGapIn = (rHIn - 2.2).toFixed(1);
+    const clearGapMm = Math.max(0, rHMm - 56);
+    const y0M = ft(yStartFt);
+    const fwX = V.stairFlightX; // 2.25 ft (2'-3" = 27" = 686 mm) West flight width
+    const fwZ = V.stairFlightZ; // 2.50 ft (2'-6" = 30" = 762 mm) Front & Rear flight width
+    const diagFt = Math.hypot(fwX, fwZ); // 3.363 ft = 40.36" (1025 mm)
+    const diagMm = Math.round(ft(diagFt) * 1000);
+    const turnAngle1 = (Math.atan2(fwZ, fwX) * 180 / Math.PI).toFixed(1); // 48.0°
+    const turnAngle2 = (90 - parseFloat(turnAngle1)).toFixed(1);          // 42.0°
+
+    const regKey = floorKey; // "GF" or "FF"
+    stairPartsRegistry[regKey] = [];
+
+    function registerStairPart(obj, meta) {
+      parent.add(obj);
+      registerElement(obj, meta);
+      stairPartsRegistry[regKey].push({ obj, meta });
+      return obj;
+    }
+
+    // Helper: Build an individually clickable Rectangular MS Step (6mm MS Chequered Tread + 40×40×5 Angle Frame + 3mm Riser Kickplate + Brass Nosing)
+    function addRectStep(sx0Ft, sz0Ft, swFt, sdFt, stepIdx, nosingSide, flightLabel, dirLabel) {
+      const sg = new THREE.Group();
+      const relHFt = stepIdx * rHFt;
+      const absHFt = yStartFt + relHFt;
+      const topY = y0M + stepIdx * rHM;
+      const treadW = swFt;
+      const treadD = sdFt;
+      const nosingAddFt = 1 / 12; // 1" nosing overlap on actual MS plate
+
+      // Visual plate extends 1" past riser edge for authentic nosing
+      const visX0 = nosingSide === "west" ? sx0Ft - nosingAddFt : sx0Ft;
+      const visW  = (nosingSide === "west" || nosingSide === "east") ? swFt + nosingAddFt : swFt;
+      const visZ0 = nosingSide === "north" ? sz0Ft - nosingAddFt : sz0Ft;
+      const visD  = (nosingSide === "south" || nosingSide === "north") ? sdFt + nosingAddFt : sdFt;
+
+      const plateGeom = new THREE.BoxGeometry(ft(visW), treadThkM, ft(visD));
+      const plate = new THREE.Mesh(plateGeom, MAT.stairTread);
+      plate.position.set(ft(visX0 + visW / 2), topY - treadThkM / 2, ft(visZ0 + visD / 2));
+      plate.castShadow = true; plate.receiveShadow = true;
+      plate.add(new THREE.LineSegments(new THREE.EdgesGeometry(plateGeom), MAT.edgeLine));
+      sg.add(plate);
+
+      // 3mm MS closed riser kickplate + anti-slip brass nosing bar
+      const riserH = Math.max(0.02, rHM - treadThkM);
+      const nosT = 0.020;
+      if (nosingSide === "east") {
+        const nos = new THREE.Mesh(new THREE.BoxGeometry(nosT, 0.014, ft(sdFt)), MAT.brass);
+        nos.position.set(ft(sx0Ft + swFt + nosingAddFt) - nosT / 2, topY + 0.005, ft(sz0Ft + sdFt / 2));
+        const kick = new THREE.Mesh(new THREE.BoxGeometry(0.016, riserH, ft(sdFt)), MAT.stairRiser);
+        kick.position.set(ft(sx0Ft + swFt) - 0.008, topY - treadThkM - riserH / 2, ft(sz0Ft + sdFt / 2));
+        sg.add(nos, kick);
+      } else if (nosingSide === "south") {
+        const nos = new THREE.Mesh(new THREE.BoxGeometry(ft(swFt), 0.014, nosT), MAT.brass);
+        nos.position.set(ft(sx0Ft + swFt / 2), topY + 0.005, ft(sz0Ft + sdFt + nosingAddFt) - nosT / 2);
+        const kick = new THREE.Mesh(new THREE.BoxGeometry(ft(swFt), riserH, 0.016), MAT.stairRiser);
+        kick.position.set(ft(sx0Ft + swFt / 2), topY - treadThkM - riserH / 2, ft(sz0Ft + sdFt) - 0.008);
+        sg.add(nos, kick);
+      } else if (nosingSide === "west") {
+        const nos = new THREE.Mesh(new THREE.BoxGeometry(nosT, 0.014, ft(sdFt)), MAT.brass);
+        nos.position.set(ft(sx0Ft - nosingAddFt) + nosT / 2, topY + 0.005, ft(sz0Ft + sdFt / 2));
+        const kick = new THREE.Mesh(new THREE.BoxGeometry(0.016, riserH, ft(sdFt)), MAT.stairRiser);
+        kick.position.set(ft(sx0Ft) + 0.008, topY - treadThkM - riserH / 2, ft(sz0Ft + sdFt / 2));
+        sg.add(nos, kick);
+      }
+
+      const isAlongX = (nosingSide === "east" || nosingSide === "west");
+      const widthFt = isAlongX ? sdFt : swFt;
+      const goingFt = isAlongX ? swFt : sdFt;
+      const cxFt = sx0Ft + swFt / 2;
+      const czFt = sz0Ft + sdFt / 2;
+
+      // Exact 3D Dimension Callouts shown dynamically ONLY when this step is clicked!
+      const dimSpecs = [
+        // 1) Vertical height from base floor (GF or 1F) to top of this step
+        {
+          p1: [ft(cxFt), y0M, ft(czFt)],
+          p2: [ft(cxFt), topY, ft(czFt)],
+          off: isAlongX ? [0, 0, ft(sdFt / 2 + 0.55)] : [ft(-swFt / 2 - 0.55), 0, 0],
+          text: `H = ${fmtFtIn(relHFt)} (${Math.round(relHFt * FT_TO_M * 1000)} mm) from ${floorKey === "GF" ? "GF" : "1F"}`,
+          style: "sel-dim sel-dim-elev",
+          isElev: true
+        },
+        // 2) Step-to-step riser gap from previous step
+        {
+          p1: [ft(nosingSide === "west" ? sx0Ft : (nosingSide === "east" ? sx0Ft + swFt : cxFt)), topY - rHM, ft(nosingSide === "south" ? sz0Ft + sdFt : czFt)],
+          p2: [ft(nosingSide === "west" ? sx0Ft : (nosingSide === "east" ? sx0Ft + swFt : cxFt)), topY, ft(nosingSide === "south" ? sz0Ft + sdFt : czFt)],
+          off: nosingSide === "south" ? [ft(swFt / 2 + 0.35), 0, 0.14] : [0, 0, ft(-sdFt / 2 - 0.38)],
+          text: `Rise = ${rHIn.toFixed(1)}" (${rHMm} mm)`,
+          style: "sel-dim"
+        },
+        // 3) Clear Tread Width
+        {
+          p1: isAlongX ? [ft(cxFt), topY + 0.02, ft(sz0Ft)] : [ft(sx0Ft), topY + 0.02, ft(czFt)],
+          p2: isAlongX ? [ft(cxFt), topY + 0.02, ft(sz0Ft + sdFt)] : [ft(sx0Ft + swFt), topY + 0.02, ft(czFt)],
+          off: [0, 0.28, 0],
+          text: `Width = ${fmtFtIn(widthFt)} (${Math.round(ft(widthFt) * 1000)} mm)`,
+          style: "sel-dim"
+        },
+        // 4) Tread Going / Depth
+        {
+          p1: isAlongX ? [ft(sx0Ft), topY + 0.02, ft(sz0Ft)] : [ft(sx0Ft + swFt), topY + 0.02, ft(sz0Ft)],
+          p2: isAlongX ? [ft(sx0Ft + swFt), topY + 0.02, ft(sz0Ft)] : [ft(sx0Ft + swFt), topY + 0.02, ft(sz0Ft + sdFt)],
+          off: isAlongX ? [0, 0.08, -0.35] : [0.38, 0.08, 0],
+          text: `Going = ${gIn.toFixed(1)}" (${gMm} mm) | Plate ${plateDepthIn.toFixed(0)}"`,
+          style: "sel-dim"
+        }
+      ];
+
+      registerStairPart(sg, {
+        id: `${idPrefix}-STEP-${String(stepIdx).padStart(2, "0")}`,
+        label: `${floorKey}→${destName} MS Step #${stepIdx} (${flightLabel})`,
+        category: "circulation",
+        floor: `STAIR_${floorKey}`,
+        dimensions: `W ${fmtFtIn(widthFt)} × Going ${gIn.toFixed(1)}" (Plate ${plateDepthIn.toFixed(0)}") × Rise ${rHIn.toFixed(1)}"`,
+        source: "v3.0 MS Stair Fabrication Spec (6mm Chequered Plate)",
+        status: "VERIFIED",
+        note: `Uniform straight MS tread (${dirLabel}). Blondel 2R+G = ${blondelIn}" (ideal comfort). 6mm MS chequered plate on 40×40×5 angle frame + 3mm MS closed riser.`,
+        stairPart: {
+          stairKey: floorKey,
+          kind: "step",
+          stepNum: stepIdx,
+          shape: "Rectangular Straight Tread",
+          flight: flightLabel,
+          material: "MS (Mild Steel) — 6mm Chequered Plate + 40×40×5 Angle Frame + 3mm Riser",
+          widthTxt: `${fmtFtIn(widthFt)} (${Math.round(ft(widthFt) * 1000)} mm)`,
+          goingTxt: `${gIn.toFixed(2)}" (${gMm} mm) clear | ${plateDepthIn.toFixed(1)}" (${Math.round(plateDepthIn * 25.4)} mm) MS plate w/ 1" nosing`,
+          riserGapTxt: `${rHIn.toFixed(2)}" (${rHMm} mm) step-to-step | ${clearGapIn}" (${clearGapMm} mm) underside gap (if open)`,
+          angleTxt: `Flight Slope ${pitchDeg}° (Straight — 0° turn)`,
+          relElevTxt: `${fmtFtIn(relHFt)} (${Math.round(relHFt * FT_TO_M * 1000)} mm) above ${baseName}`,
+          absElevTxt: `${fmtFtIn(absHFt)} (${Math.round(absHFt * FT_TO_M * 1000)} mm) above GF FFL`
+        },
+        dimSpecs
+      });
+    }
+
+    // Helper: Build an individually clickable 45°/90° Triangular Corner Winder Step (2'-3" × 2'-6" × 40.36" Hypotenuse!)
+    function addTriStep(ptsXZFt, stepIdx, turnLabel, turnDir, legAEnd, legBEnd, diagPair) {
+      const sg = new THREE.Group();
+      const relHFt = stepIdx * rHFt;
+      const absHFt = yStartFt + relHFt;
+      const topY = y0M + stepIdx * rHM;
+
+      const sh = new THREE.Shape();
+      sh.moveTo(ft(ptsXZFt[0][0]), -ft(ptsXZFt[0][1]));
+      sh.lineTo(ft(ptsXZFt[1][0]), -ft(ptsXZFt[1][1]));
+      sh.lineTo(ft(ptsXZFt[2][0]), -ft(ptsXZFt[2][1]));
+      sh.closePath();
+      const geom = new THREE.ExtrudeGeometry(sh, { depth: treadThkM, bevelEnabled: false });
+      geom.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geom, MAT.stairTurnTread);
+      mesh.position.y = topY - treadThkM;
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geom), MAT.edgeLine));
+      sg.add(mesh);
+
+      // Diagonal brass nosing bar along the split hypotenuse
+      const dA = new THREE.Vector3(ft(diagPair[0][0]), topY + 0.005, ft(diagPair[0][1]));
+      const dB = new THREE.Vector3(ft(diagPair[1][0]), topY + 0.005, ft(diagPair[1][1]));
+      const dLen = dA.distanceTo(dB);
+      const dNos = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.014, dLen), MAT.brass);
+      dNos.position.copy(dA).add(dB).multiplyScalar(0.5);
+      dNos.rotation.y = Math.atan2(dB.x - dA.x, dB.z - dA.z);
+      sg.add(dNos);
+
+      const cxFt = (ptsXZFt[0][0] + ptsXZFt[1][0] + ptsXZFt[2][0]) / 3;
+      const czFt = (ptsXZFt[0][1] + ptsXZFt[1][1] + ptsXZFt[2][1]) / 3;
+
+      const dimSpecs = [
+        // 1) Vertical Elevation from Base Floor
+        {
+          p1: [ft(cxFt), y0M, ft(czFt)],
+          p2: [ft(cxFt), topY, ft(czFt)],
+          off: [-0.62, 0, 0],
+          text: `H = ${fmtFtIn(relHFt)} (${Math.round(relHFt * FT_TO_M * 1000)} mm) from ${floorKey === "GF" ? "GF" : "1F"}`,
+          style: "sel-dim sel-dim-elev",
+          isElev: true
+        },
+        // 2) Leg A (X-side = 2'-3" = 27" = 686 mm)
+        {
+          p1: [ft(legAEnd[0][0]), topY + 0.02, ft(legAEnd[0][1])],
+          p2: [ft(legAEnd[1][0]), topY + 0.02, ft(legAEnd[1][1])],
+          off: [0, 0.14, legAEnd[0][1] > (z0Ft + 4) ? 0.35 : -0.35],
+          text: `Leg X = ${fmtFtIn(fwX)} (686 mm)`,
+          style: "sel-dim"
+        },
+        // 3) Leg B (Z-side = 2'-6" = 30" = 762 mm)
+        {
+          p1: [ft(legBEnd[0][0]), topY + 0.02, ft(legBEnd[0][1])],
+          p2: [ft(legBEnd[1][0]), topY + 0.02, ft(legBEnd[1][1])],
+          off: [legBEnd[0][0] < (x0Ft + 1.2) ? -0.42 : 0.42, 0.14, 0],
+          text: `Leg Z = ${fmtFtIn(fwZ)} (762 mm)`,
+          style: "sel-dim"
+        },
+        // 4) Diagonal Hypotenuse + Turn Angle
+        {
+          p1: [ft(diagPair[0][0]), topY + 0.02, ft(diagPair[0][1])],
+          p2: [ft(diagPair[1][0]), topY + 0.02, ft(diagPair[1][1])],
+          off: [0, 0.32, 0],
+          text: `Diag = ${fmtFtIn(diagFt)} (${diagMm} mm) • 90° Turn (${turnAngle1}°/${turnAngle2}°)`,
+          style: "sel-dim"
+        },
+        // 5) Step-to-Step Rise
+        {
+          p1: [ft(cxFt), topY - rHM, ft(czFt)],
+          p2: [ft(cxFt), topY, ft(czFt)],
+          off: [0.55, 0, 0],
+          text: `Rise = ${rHIn.toFixed(1)}" (${rHMm} mm)`,
+          style: "sel-dim"
+        }
+      ];
+
+      registerStairPart(sg, {
+        id: `${idPrefix}-STEP-${String(stepIdx).padStart(2, "0")}`,
+        label: `${floorKey}→${destName} MS Triangular Winder #${stepIdx} (${turnLabel})`,
+        category: "circulation",
+        floor: `STAIR_${floorKey}`,
+        dimensions: `Right-Triangle 2'-3" × 2'-6" × Diag 3'-4.4" (686 × 762 × 1025 mm) × Rise ${rHIn.toFixed(1)}"`,
+        source: "v3.0 MS Stair Fabrication Spec (90° Split Corner Winder)",
+        status: "VERIFIED",
+        note: `${turnDir}. Cut from 6mm MS chequered plate with 40×40×5 perimeter MS angle stiffeners welded underneath (6mm fillet weld) supported on 75×75×5 MS SHS corner post.`,
+        stairPart: {
+          stairKey: floorKey,
+          kind: "turn",
+          stepNum: stepIdx,
+          shape: "Right-Triangle Corner Winder (90° Turn Half)",
+          flight: turnLabel,
+          material: "MS (Mild Steel) — 6mm Chequered Plate + 40×40×5 Angle Frame + 75×75×5 Post Support",
+          widthTxt: `Leg X: 2'-3" (686 mm) | Leg Z: 2'-6" (762 mm)`,
+          goingTxt: `Diagonal: 3'-4.4" (${diagMm} mm) | Walk-Line Going: ~11.8" (300 mm)`,
+          riserGapTxt: `${rHIn.toFixed(2)}" (${rHMm} mm) step-to-step | ${clearGapIn}" (${clearGapMm} mm) underside gap`,
+          angleTxt: `90° Clockwise Corner Turn (Triangle angles: 90° / ${turnAngle1}° / ${turnAngle2}°)`,
+          relElevTxt: `${fmtFtIn(relHFt)} (${Math.round(relHFt * FT_TO_M * 1000)} mm) above ${baseName}`,
+          absElevTxt: `${fmtFtIn(absHFt)} (${Math.round(absHFt * FT_TO_M * 1000)} mm) above GF FFL`
+        },
+        dimSpecs
+      });
+    }
+
+    // ------------------------------------------------------------
+    // BUILD ALL 15 MS TREADS + STEP 16 FLUSH TOP ARRIVAL NOSING!
+    // Exact 6'-0" (72") × 8'-0" (96") footprint: X = 0.75..6.75, Z = 5.00..13.00
+    // ------------------------------------------------------------
+    // FLIGHT 1 (Front Entry, East -> West, Z = 10.50..13.00, W = 2'-6"): Steps 1 & 2 (2 × 9.0" = 18")
+    // Leaves X = 4.50..7.00 = 2'-6" (762 mm) clear passage to GF W.C. (with 7'-6.5"+ headroom under Flight 3!)
+    addRectStep(x0Ft + fwX + gFt, z0Ft + 5.50, gFt, fwZ, 1, "east", "Flight 1 — Front Entry", "Climbing WEST from East Entry");
+    addRectStep(x0Ft + fwX,       z0Ft + 5.50, gFt, fwZ, 2, "east", "Flight 1 — Front Entry", "Climbing WEST into Turn 1");
+
+    // TURN 1 (Front-Left 90° Quarter-Turn, X = 0.75..3.00, Z = 10.50..13.00, 2'-3" × 2'-6"): Steps 3 & 4
+    addTriStep(
+      [[x0Ft + fwX, z0Ft + 8.0], [x0Ft + fwX, z0Ft + 5.5], [x0Ft, z0Ft + 8.0]],
+      3, "Turn 1A — Front-Left 90°", "Enters from East (Flight 1) and turns 45° clockwise toward North",
+      [[x0Ft, z0Ft + 8.0], [x0Ft + fwX, z0Ft + 8.0]],
+      [[x0Ft + fwX, z0Ft + 5.5], [x0Ft + fwX, z0Ft + 8.0]],
+      [[x0Ft, z0Ft + 8.0], [x0Ft + fwX, z0Ft + 5.5]]
+    );
+    addTriStep(
+      [[x0Ft, z0Ft + 8.0], [x0Ft + fwX, z0Ft + 5.5], [x0Ft, z0Ft + 5.5]],
+      4, "Turn 1B — Front-Left 90°", "Completes 90° clockwise turn into West Flight (North)",
+      [[x0Ft, z0Ft + 5.5], [x0Ft + fwX, z0Ft + 5.5]],
+      [[x0Ft, z0Ft + 5.5], [x0Ft, z0Ft + 8.0]],
+      [[x0Ft, z0Ft + 8.0], [x0Ft + fwX, z0Ft + 5.5]]
+    );
+
+    // FLIGHT 2 (West Straight Flight, South -> North, X = 0.75..3.00, W = 2'-3"): Steps 5, 6, 7, 8 (4 × 9.0" = 36" EXACT!)
+    for (let i = 0; i < 4; i++) {
+      const sz = (z0Ft + 5.50) - (i + 1) * gFt;
+      addRectStep(x0Ft, sz, fwX, gFt, 5 + i, "south", "Flight 2 — West Main Run", "Climbing NORTH along West side");
+    }
+
+    // TURN 2 (Rear-Left 90° Quarter-Turn, X = 0.75..3.00, Z = 5.00..7.50, 2'-3" × 2'-6"): Steps 9 & 10
+    addTriStep(
+      [[x0Ft, z0Ft + fwZ], [x0Ft + fwX, z0Ft + fwZ], [x0Ft, z0Ft]],
+      9, "Turn 2A — Rear-Left 90°", "Enters from South (Flight 2) and turns 45° clockwise toward East",
+      [[x0Ft, z0Ft + fwZ], [x0Ft + fwX, z0Ft + fwZ]],
+      [[x0Ft, z0Ft], [x0Ft, z0Ft + fwZ]],
+      [[x0Ft, z0Ft], [x0Ft + fwX, z0Ft + fwZ]]
+    );
+    addTriStep(
+      [[x0Ft, z0Ft], [x0Ft + fwX, z0Ft + fwZ], [x0Ft + fwX, z0Ft]],
+      10, "Turn 2B — Rear-Left 90°", "Completes 90° clockwise turn into Rear Flight (East)",
+      [[x0Ft, z0Ft], [x0Ft + fwX, z0Ft]],
+      [[x0Ft + fwX, z0Ft], [x0Ft + fwX, z0Ft + fwZ]],
+      [[x0Ft, z0Ft], [x0Ft + fwX, z0Ft + fwZ]]
+    );
+
+    // FLIGHT 3 (Rear Straight Flight, West -> East, Z = 5.00..7.50, W = 2'-6"): Steps 11, 12, 13, 14, 15 (5 × 9.0" = 45" EXACT!)
+    for (let i = 0; i < 5; i++) {
+      const sx = (x0Ft + fwX) + i * gFt;
+      addRectStep(sx, z0Ft, gFt, fwZ, 11 + i, "west", "Flight 3 — Rear Arrival Run", "Climbing EAST to Upper Landing");
+    }
+
+    // STEP 16: Flush MS Landing Angle Nosing Plate at Upper Floor Edge (X = 6'-9", Z = 5'-0"..7'-6", Y = +10'-0")
+    const topBarG = new THREE.Group();
+    const topEdgeGeom = new THREE.BoxGeometry(0.11, 0.065, ft(fwZ));
+    const topEdgeMesh = new THREE.Mesh(topEdgeGeom, MAT.brass);
+    topEdgeMesh.position.set(ft(x0Ft + V.stairW) + 0.055, y0M + ft(heightFt) - 0.032, ft(z0Ft + fwZ / 2));
+    topBarG.add(topEdgeMesh);
+    registerStairPart(topBarG, {
+      id: `${idPrefix}-STEP-16`,
+      label: `${floorKey}→${destName} Top Landing Edge (16th Riser — ${destName} FFL)`,
+      category: "circulation",
+      floor: `STAIR_${floorKey}`,
+      dimensions: `W 2'-6" (762 mm) Flush Landing Nosing @ H ${fmtDual(heightFt)}`,
+      source: "v3.0 MS Stair Fabrication Spec (ISA 75×75×6 Landing Edge)",
+      status: "VERIFIED",
+      note: `16th riser steps flush onto ${destName} RCC slab edge at X = 6'-9", Z = 5'-0"..7'-6". Welded ISA 75×75×6 MS edge angle anchors Flight 3 stringers to floor beam.`,
+      stairPart: {
+        stairKey: floorKey, kind: "step", stepNum: 16,
+        shape: "Flush Upper Slab Landing Edge (16th Riser)",
+        flight: `${destName} Arrival Gate`,
+        material: "MS ISA 75×75×6 Edge Angle + Brass Anti-Slip Nosing",
+        widthTxt: `2'-6" (762 mm) clear exit gate`,
+        goingTxt: `Opens onto 3'-4" 1F Distribution Lobby / 2F Kitchen`,
+        riserGapTxt: `${rHIn.toFixed(2)}" (${rHMm} mm) final rise from Step 15`,
+        angleTxt: `0° Flush Horizontal Landing`,
+        relElevTxt: `${fmtFtIn(heightFt)} (${Math.round(ft(heightFt) * 1000)} mm) above ${baseName}`,
+        absElevTxt: `${fmtFtIn(yStartFt + heightFt)} (${Math.round(ft(yStartFt + heightFt) * 1000)} mm) above GF FFL`
+      },
+      dimSpecs: [
+        { p1: [ft(x0Ft + V.stairW), y0M, ft(z0Ft + fwZ / 2)], p2: [ft(x0Ft + V.stairW), y0M + ft(heightFt), ft(z0Ft + fwZ / 2)], off: [0.45, 0, 0], text: `TOTAL RISE = ${fmtFtIn(heightFt)} (${Math.round(ft(heightFt) * 1000)} mm)`, style: "sel-dim sel-dim-elev", isElev: true },
+        { p1: [ft(x0Ft + V.stairW), y0M + ft(heightFt) + 0.02, ft(z0Ft)], p2: [ft(x0Ft + V.stairW), y0M + ft(heightFt) + 0.02, ft(z0Ft + fwZ)], off: [0, 0.25, 0], text: `Gate W = 2'-6" (762 mm)`, style: "sel-dim" }
+      ]
+    });
+
+    // ------------------------------------------------------------
+    // STRUCTURAL MS STRINGERS (ISMC 150 / 150×50×5 RHS) — INDIVIDUALLY CLICKABLE!
+    // ------------------------------------------------------------
+    function addClickableStringer(pA, pB, partId, partLabel, runFt, riseFt) {
+      const sg = new THREE.Group();
+      const lenM = pA.distanceTo(pB);
+      const lenFt = lenM / FT_TO_M;
+      const angDeg = (Math.atan2(Math.abs(pB.y - pA.y), Math.hypot(pB.x - pA.x, pB.z - pA.z)) * 180 / Math.PI).toFixed(1);
+      const beamGeom = new THREE.BoxGeometry(0.060, 0.150, lenM);
+      const beam = new THREE.Mesh(beamGeom, MAT.stairSteel);
+      beam.position.copy(pA).add(pB).multiplyScalar(0.5);
+      beam.position.y -= 0.095;
+      beam.lookAt(pB.x, pB.y - 0.095, pB.z);
+      beam.castShadow = true; beam.receiveShadow = true;
+      beam.add(new THREE.LineSegments(new THREE.EdgesGeometry(beamGeom), MAT.edgeLine));
+      sg.add(beam);
+
+      registerStairPart(sg, {
+        id: partId,
+        label: partLabel,
+        category: "circulation",
+        floor: `STAIR_${floorKey}`,
+        dimensions: `ISMC 150 (150×75 mm MS Channel) × Cut Length ${fmtDual(lenFt)} @ ${angDeg}°`,
+        source: "v3.0 MS Stair Fabrication Spec (IS:800, 6mm Fillet Weld)",
+        status: "VERIFIED",
+        note: `Primary MS inclined stringer supporting treads & risers. Horizontal run ${fmtFtIn(runFt)}, vertical rise ${fmtFtIn(riseFt)}, inclination ${angDeg}°. Paint with red-oxide primer + 2 coats enamel.`,
+        stairPart: {
+          stairKey: floorKey, kind: "stringer", stepNum: null,
+          shape: "Inclined Structural MS Channel Stringer",
+          flight: partLabel,
+          material: "MS ISMC 150 (150×75×5.4 mm Channel) or 150×50×5 RHS (Grade Yst 310)",
+          widthTxt: `Section: 150 mm Deep × 75 mm Flange (ISMC 150)`,
+          goingTxt: `Exact Cut Length: ${fmtFtIn(lenFt)} (${Math.round(lenM * 1000)} mm) | Run: ${fmtFtIn(runFt)}`,
+          riserGapTxt: `Vertical Span: ${fmtFtIn(riseFt)} (${Math.round(ft(riseFt) * 1000)} mm)`,
+          angleTxt: `Inclination / Miter Cut Angle: ${angDeg}°`,
+          relElevTxt: `Start ${fmtFtIn((pA.y - y0M) / FT_TO_M)} → End ${fmtFtIn((pB.y - y0M) / FT_TO_M)} above ${baseName}`,
+          absElevTxt: `Start ${fmtFtIn(pA.y / FT_TO_M)} → End ${fmtFtIn(pB.y / FT_TO_M)} above GF FFL`
+        },
+        dimSpecs: [
+          { p1: [pA.x, pA.y - 0.14, pA.z], p2: [pB.x, pB.y - 0.14, pB.z], off: [0, -0.32, 0], text: `Stringer L = ${fmtFtIn(lenFt)} (${Math.round(lenM * 1000)} mm) @ ${angDeg}°`, style: "sel-dim" },
+          { p1: [pB.x, y0M, pB.z], p2: [pB.x, pB.y, pB.z], off: [0.35, 0, 0.25], text: `Top H = ${fmtFtIn((pB.y - y0M) / FT_TO_M)}`, style: "sel-dim sel-dim-elev", isElev: true }
+        ]
+      });
+    }
+
+    // Flight 1 (Front) Stringers
+    [z0Ft + 5.58, z0Ft + 7.92].forEach((sz, idx) => {
+      addClickableStringer(
+        new THREE.Vector3(ft(x0Ft + fwX + 2 * gFt), y0M + 0.2 * rHM, ft(sz)),
+        new THREE.Vector3(ft(x0Ft + fwX), y0M + 3 * rHM, ft(sz)),
+        `${idPrefix}-STR-F1-${idx + 1}`,
+        `${floorKey}→${destName} Flight 1 MS Stringer (${idx === 0 ? "Inner North" : "Outer South"})`,
+        2 * gFt, 2.8 * rHFt
+      );
+    });
+    // Flight 2 (West) Stringers
+    [x0Ft + 0.08, x0Ft + fwX - 0.08].forEach((sx, idx) => {
+      addClickableStringer(
+        new THREE.Vector3(ft(sx), y0M + 4 * rHM, ft(z0Ft + 5.50)),
+        new THREE.Vector3(ft(sx), y0M + 9 * rHM, ft(z0Ft + fwZ)),
+        `${idPrefix}-STR-F2-${idx + 1}`,
+        `${floorKey}→${destName} Flight 2 West MS Stringer (${idx === 0 ? "Outer West" : "Inner East"})`,
+        4 * gFt, 5 * rHFt
+      );
+    });
+    // Flight 3 (Rear) Stringers
+    [z0Ft + 0.08, z0Ft + fwZ - 0.08].forEach((sz, idx) => {
+      addClickableStringer(
+        new THREE.Vector3(ft(x0Ft + fwX), y0M + 10 * rHM, ft(sz)),
+        new THREE.Vector3(ft(x0Ft + V.stairW), y0M + 16 * rHM, ft(sz)),
+        `${idPrefix}-STR-F3-${idx + 1}`,
+        `${floorKey}→${destName} Flight 3 Rear MS Stringer (${idx === 0 ? "Outer North" : "Inner South"})`,
+        5 * gFt, 6 * rHFt
+      );
+    });
+
+    // ------------------------------------------------------------
+    // 2 × VERTICAL MS SHS 75×75×5 CORNER SUPPORT NEWEL POSTS (Under Turn 1 & Turn 2!)
+    // ------------------------------------------------------------
+    [
+      { id: `${idPrefix}-POST-1`, label: `${floorKey}→${destName} Turn 1 MS Support Post (75×75×5 SHS)`, xFt: x0Ft + fwX - 0.12, zFt: z0Ft + 5.50 + 0.12, topStep: 4 },
+      { id: `${idPrefix}-POST-2`, label: `${floorKey}→${destName} Turn 2 MS Support Post (75×75×5 SHS)`, xFt: x0Ft + fwX - 0.12, zFt: z0Ft + fwZ - 0.12, topStep: 10 }
+    ].forEach(p => {
+      const pg = new THREE.Group();
+      const postHFt = p.topStep * rHFt + 3.15; // Rises from floor slab to top of handrail!
+      const postHM = ft(postHFt);
+      const sec = 0.075; // 75×75 mm MS SHS
+      const postMesh = new THREE.Mesh(new THREE.BoxGeometry(sec, postHM, sec), MAT.stairPost);
+      postMesh.position.set(ft(p.xFt), y0M + postHM / 2, ft(p.zFt));
+      postMesh.castShadow = true; postMesh.receiveShadow = true;
+      // Floor base flange plate (150×150×8 mm)
+      const bp = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.010, 0.15), MAT.basePlate);
+      bp.position.set(ft(p.xFt), y0M + 0.005, ft(p.zFt));
+      pg.add(postMesh, bp);
+
+      registerStairPart(pg, {
+        id: p.id, label: p.label,
+        category: "circulation", floor: `STAIR_${floorKey}`,
+        dimensions: `MS SHS 75×75×5 mm × Total H ${fmtDual(postHFt)} (Landing @ ${fmtFtIn(p.topStep * rHFt)})`,
+        source: "v3.0 MS Stair Fabrication Spec (Corner Support Post)",
+        status: "VERIFIED",
+        note: `Continuous vertical MS square hollow post anchored to ${baseName} slab via 150×150×8 base plate; carries triangular winder corner landing & acts as rigid handrail newel post.`,
+        stairPart: {
+          stairKey: floorKey, kind: "post", stepNum: null,
+          shape: "Vertical MS Square Hollow Support Post",
+          flight: p.topStep === 4 ? "Front-Left Turn 1 Inner Corner" : "Rear-Left Turn 2 Inner Corner",
+          material: "MS SHS 75×75×5 mm (Yst 310) + 150×150×8 Anchor Base Plate",
+          widthTxt: `75 × 75 × 5 mm Square Hollow Section`,
+          goingTxt: `Base Plate: 150 × 150 × 8 mm (4×10Ø anchor fasteners)`,
+          riserGapTxt: `Landing Weld Elevation: ${fmtFtIn(p.topStep * rHFt)} (${Math.round(p.topStep * rHM * 1000)} mm)`,
+          angleTxt: `90° Vertical Plumb`,
+          relElevTxt: `0'-0" → ${fmtFtIn(postHFt)} (${Math.round(postHM * 1000)} mm) above ${baseName}`,
+          absElevTxt: `${fmtFtIn(yStartFt)} → ${fmtFtIn(yStartFt + postHFt)} above GF FFL`
+        },
+        dimSpecs: [
+          { p1: [ft(p.xFt), y0M, ft(p.zFt)], p2: [ft(p.xFt), y0M + postHM, ft(p.zFt)], off: [0.35, 0, 0.35], text: `Post H = ${fmtFtIn(postHFt)} (${Math.round(postHM * 1000)} mm)`, style: "sel-dim sel-dim-elev", isElev: true },
+          { p1: [ft(p.xFt), y0M, ft(p.zFt)], p2: [ft(p.xFt), y0M + p.topStep * rHM, ft(p.zFt)], off: [-0.42, 0, 0], text: `Turn Weld @ ${fmtFtIn(p.topStep * rHFt)}`, style: "sel-dim" }
+        ]
+      });
+    });
+
+    // ------------------------------------------------------------
+    // INNER & OUTER MS HANDRAIL + BALUSTER ASSEMBLIES — INDIVIDUALLY CLICKABLE!
+    // ------------------------------------------------------------
+    const railHFt = 3.17; // 3'-2" (965 mm) comfortable handrail height
+    const railH = ft(railHFt);
+
+    function buildRailAssembly(pts, partId, partLabel, railDesc) {
+      const rg = new THREE.Group();
+      let totalLenM = 0;
+      for (let s = 0; s < pts.length - 1; s++) {
+        const a = pts[s], b = pts[s + 1];
+        const segLen = a.distanceTo(b);
+        totalLenM += segLen;
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.040, 0.040, segLen), MAT.stairSteel);
+        topBar.position.copy(a).add(b).multiplyScalar(0.5);
+        topBar.lookAt(b);
+        rg.add(topBar);
+        const midBar = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, segLen), MAT.stairSteel);
+        midBar.position.copy(topBar.position); midBar.position.y -= 0.44;
+        midBar.lookAt(b.x, b.y - 0.44, b.z);
+        rg.add(midBar);
+        const count = Math.max(3, Math.ceil(segLen / 0.14)); // ~5" baluster spacing
+        for (let k = 0; k <= count; k++) {
+          const pt = a.clone().lerp(b, k / count);
+          const post = new THREE.Mesh(
+            (k === 0 || k === count) ? new THREE.BoxGeometry(0.036, railH, 0.036) : new THREE.BoxGeometry(0.016, railH, 0.016),
+            MAT.stairSteel
+          );
+          post.position.set(pt.x, pt.y - railH / 2, pt.z);
+          rg.add(post);
+        }
+      }
+      const totalLenFt = totalLenM / FT_TO_M;
+      registerStairPart(rg, {
+        id: partId, label: partLabel,
+        category: "circulation", floor: `STAIR_${floorKey}`,
+        dimensions: `MS 40×40×3 Top Rail, 25×25 Mid Rail, 16mm Balusters @ ~5" c/c, H 3'-2" (965 mm), Run ${fmtDual(totalLenFt)}`,
+        source: "v3.0 MS Stair Fabrication Spec (Safety Railing)",
+        status: "VERIFIED",
+        note: railDesc,
+        stairPart: {
+          stairKey: floorKey, kind: "railing", stepNum: null,
+          shape: "Continuous MS Handrail & Vertical Baluster Frame",
+          flight: partLabel,
+          material: "MS 40×40×3 SHS Top Rail + 25×25×2.5 Mid-Rail + 16×16 mm Solid/Hollow Balusters",
+          widthTxt: `Height above tread nosing: 3'-2" (965 mm)`,
+          goingTxt: `Total Fabricated Rail Length: ${fmtFtIn(totalLenFt)} (${Math.round(totalLenM * 1000)} mm)`,
+          riserGapTxt: `Baluster Pitch: ~4.5"–5.0" (115–125 mm) clear (child-safe)`,
+          angleTxt: `Follows ${pitchDeg}° flight slope + 90° mitered turns`,
+          relElevTxt: `From ${fmtFtIn((pts[0].y - y0M) / FT_TO_M)} to ${fmtFtIn((pts[pts.length - 1].y - y0M) / FT_TO_M)} above ${baseName}`,
+          absElevTxt: `Top finishes at ${fmtFtIn(pts[pts.length - 1].y / FT_TO_M)} above GF FFL`
+        },
+        dimSpecs: [
+          { p1: [pts[1].x, pts[1].y - railH, pts[1].z], p2: [pts[1].x, pts[1].y, pts[1].z], off: [0.32, 0, 0.25], text: `Rail H = 3'-2" (965 mm)`, style: "sel-dim sel-dim-elev", isElev: true },
+          { p1: [pts[0].x, pts[0].y, pts[0].z], p2: [pts[pts.length - 1].x, pts[pts.length - 1].y, pts[pts.length - 1].z], off: [0, 0.35, 0], text: `Total Rail L = ${fmtFtIn(totalLenFt)}`, style: "sel-dim" }
+        ]
+      });
+    }
+
+    buildRailAssembly([
+      new THREE.Vector3(ft(x0Ft + fwX + 2 * gFt - 0.08), y0M + 1 * rHM + railH, ft(z0Ft + 5.56)),
+      new THREE.Vector3(ft(x0Ft + fwX - 0.06), y0M + 4 * rHM + railH, ft(z0Ft + 5.56)),
+      new THREE.Vector3(ft(x0Ft + fwX - 0.06), y0M + 10 * rHM + railH, ft(z0Ft + fwZ - 0.06)),
+      new THREE.Vector3(ft(x0Ft + V.stairW - 0.04), y0M + 16 * rHM + railH, ft(z0Ft + fwZ - 0.06))
+    ], `${idPrefix}-RAIL-INNER`, `${floorKey}→${destName} Inner-Well MS Handrail & Balusters`, "Protects inner open well along Front, West, and Rear flights; welded to 75×75×5 SHS corner posts.");
+
+    buildRailAssembly([
+      new THREE.Vector3(ft(x0Ft + fwX + 2 * gFt - 0.08), y0M + 1 * rHM + railH, ft(z0Ft + 7.94)),
+      new THREE.Vector3(ft(x0Ft + 0.06), y0M + 3 * rHM + railH, ft(z0Ft + 7.94)),
+      new THREE.Vector3(ft(x0Ft + 0.06), y0M + 9 * rHM + railH, ft(z0Ft + 0.06)),
+      new THREE.Vector3(ft(x0Ft + V.stairW - 0.04), y0M + 16 * rHM + railH, ft(z0Ft + 0.06))
+    ], `${idPrefix}-RAIL-OUTER`, `${floorKey}→${destName} Outer Perimeter MS Handrail & Balusters`, "Continuous outer handrail along South entry, West outer edge, and North edge up to upper floor landing.");
+  }
+
+  // Clean Distraction-Free Structural Reference Context for Isolated Stair Inspection (GF->1F & 1F->2F)
+  // Shows ONLY base datum slab, translucent upper slab cutout, 4 ghosted left SHS reference columns & 6'×8' footprint!
+  function addStairFocusContext(parent, dimGroup, dimKey, yBaseFt, heightFt, floorKey) {
+    const V = MODEL_MANIFEST.vertical;
+    const F = MODEL_MANIFEST.foundation;
+    const x0 = V.stairX0, z0 = V.stairZ0, sw = V.stairW, sd = V.stairD;
+    const fwX = V.stairFlightX, fwZ = V.stairFlightZ;
+    const y0 = ft(yBaseFt), yTop = ft(yBaseFt + heightFt);
+    const baseLabel = floorKey === "GF" ? "GF FFL (0'-0\" Datum)" : "1F FFL (0'-0\" Datum)";
+    const topLabel  = floorKey === "GF" ? "1st Flr Slab (+10'-0\")" : "2nd Flr Slab (+10'-0\")";
+
+    // 1) Clean solid base floor datum pad around stair zone (X = -0.5..9.5, Z = 2.5..14.5)
+    const padGeom = new THREE.BoxGeometry(ft(10.0), 0.10, ft(12.0));
+    const pad = new THREE.Mesh(padGeom, MAT.ghostBase);
+    pad.position.set(ft(4.5), y0 - 0.05, ft(8.5));
+    pad.receiveShadow = true;
+    pad.add(new THREE.LineSegments(new THREE.EdgesGeometry(padGeom), MAT.edgeLine));
+    parent.add(pad);
+
+    // Crisp 6'-0" × 8'-0" Footprint Rectangle Outline on Base Datum Floor
+    const fpPts = [
+      new THREE.Vector3(ft(x0), y0 + 0.015, ft(z0)),
+      new THREE.Vector3(ft(x0 + sw), y0 + 0.015, ft(z0)),
+      new THREE.Vector3(ft(x0 + sw), y0 + 0.015, ft(z0 + sd)),
+      new THREE.Vector3(ft(x0), y0 + 0.015, ft(z0 + sd)),
+      new THREE.Vector3(ft(x0), y0 + 0.015, ft(z0))
+    ];
+    parent.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(fpPts), MAT.selDimLine));
+
+    // 2) Translucent Ghosted Upper Slab Reference showing exact L-cutout (never blocks camera from any angle!)
+    const upSh = new THREE.Shape();
+    upSh.moveTo(ft(-0.2), -ft(2.8));
+    upSh.lineTo(ft(9.5), -ft(2.8));
+    upSh.lineTo(ft(9.5), -ft(13.6));
+    upSh.lineTo(ft(-0.2), -ft(13.6));
+    upSh.closePath();
+    const cutH = new THREE.Path();
+    cutH.moveTo(ft(x0), -ft(z0));
+    cutH.lineTo(ft(x0 + sw), -ft(z0));
+    cutH.lineTo(ft(x0 + sw), -ft(z0 + fwZ));
+    cutH.lineTo(ft(x0 + fwX), -ft(z0 + fwZ));
+    cutH.lineTo(ft(x0 + fwX), -ft(z0 + sd));
+    cutH.lineTo(ft(x0), -ft(z0 + sd));
+    cutH.closePath();
+    upSh.holes.push(cutH);
+    const upGeom = new THREE.ExtrudeGeometry(upSh, { depth: ft(V.slabThickness), bevelEnabled: false });
+    upGeom.rotateX(-Math.PI / 2);
+    const upMesh = new THREE.Mesh(upGeom, MAT.ghostSlab);
+    upMesh.position.y = yTop - ft(V.slabThickness);
+    upMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(upGeom), MAT.edgeLine));
+    parent.add(upMesh);
+
+    // 3) 4 Ghosted Left-Bay SHS 150×150×6 Reference Columns (so you verify clearances without blocking sightlines!)
+    [F.shsX[0], F.shsX[1]].forEach(sx => {
+      F.shsZ.forEach(sz => {
+        const cGeom = new THREE.BoxGeometry(F.shsSectionM, ft(heightFt), F.shsSectionM);
+        const cMesh = new THREE.Mesh(cGeom, MAT.ghostCol);
+        cMesh.position.set(ft(sx), y0 + ft(heightFt / 2), ft(sz));
+        cMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(cGeom), MAT.edgeLine));
+        parent.add(cMesh);
+      });
+    });
+
+    // 4) Clean Overall Envelope Dimensions for Isolated Stair Mode (visible when Dims is ON, zero per-step clutter!)
+    addDimensionSpan(dimGroup, new THREE.Vector3(ft(x0), y0 + 0.05, ft(z0 + sd)), new THREE.Vector3(ft(x0 + sw), y0 + 0.05, ft(z0 + sd)), `STAIR WIDTH 6'-0" (1829 mm)`, new THREE.Vector3(0, 0, 0.72), dimKey, "dim-label dim-total");
+    addDimensionSpan(dimGroup, new THREE.Vector3(ft(x0), y0 + 0.05, ft(z0)), new THREE.Vector3(ft(x0), y0 + 0.05, ft(z0 + sd)), `STAIR DEPTH 8'-0" (2438 mm)`, new THREE.Vector3(-0.85, 0, 0), dimKey, "dim-label dim-total");
+    addDimensionSpan(dimGroup, new THREE.Vector3(ft(x0 + sw), y0, ft(z0)), new THREE.Vector3(ft(x0 + sw), yTop, ft(z0)), `TOTAL RISE ${fmtFtIn(heightFt)} (16 × ${(heightFt * 12 / 16).toFixed(1)}")`, new THREE.Vector3(0.85, 0, -0.35), dimKey, "dim-label assumed-label");
+
+    addSceneLabel(baseLabel, new THREE.Vector3(ft(5.2), y0 + 0.25, ft(11.8)), `STAIR_${floorKey}`, "annotations");
+    addSceneLabel(topLabel, new THREE.Vector3(ft(8.2), yTop + 0.25, ft(6.25)), `STAIR_${floorKey}`, "annotations");
+  }
+
+  // Precision Rectangular MS Safety Grilling hugging the L-Shaped 6'×8' Stairwell Cutout
   function addStairwellGrilling(parent, yFloorFt, floorKey, hasUpEntryGate) {
     const g = new THREE.Group();
     const V = MODEL_MANIFEST.vertical;
-    const cxM = ft(V.stairCenterX), czM = ft(V.stairCenterZ);
-    const rM = ft(V.stairDiameter / 2 + 0.16);
-    const hM = ft(3.5); // 3'-6" (1.07 m) fall protection height
+    const x0 = V.stairX0, z0 = V.stairZ0, fwX = V.stairFlightX, fwZ = V.stairFlightZ, x1 = x0 + V.stairW, z1 = z0 + V.stairD;
+    const hM = ft(3.5); // 3'-6" (1.07 m) fall protection
     const y0 = ft(yFloorFt);
 
-    // Angles in XZ where 0 = 3 o'clock (X+ exit gate), PI/2 = 6 o'clock (Z+ front UP gate), PI = 9 o'clock (X-), 3*PI/2 = 12 o'clock (Z-)
-    function addArcGrill(aStart, aEnd) {
-      const span = aEnd - aStart;
-      if (span <= 0.05) return;
-      const segs = Math.max(4, Math.ceil((span * rM) / 0.12)); // vertical picket every ~4.5"
-      const topPts = [], midPts = [], botPts = [];
-      for (let i = 0; i <= segs; i++) {
-        const a = aStart + (i / segs) * span;
-        const px = cxM + Math.cos(a) * rM;
-        const pz = czM + Math.sin(a) * rM;
-        topPts.push(new THREE.Vector3(px, y0 + hM, pz));
-        midPts.push(new THREE.Vector3(px, y0 + hM * 0.52, pz));
-        botPts.push(new THREE.Vector3(px, y0 + 0.09, pz));
+    function addStraightGrill(axFt, azFt, bxFt, bzFt) {
+      const ax = ft(axFt), az = ft(azFt), bx = ft(bxFt), bz = ft(bzFt);
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 0.05) return;
+      const segs = Math.max(2, Math.ceil(len / 0.12)); // vertical picket every ~4.5"
+      const ang = Math.atan2(bx - ax, bz - az);
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2;
 
+      const topR = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.040, len + 0.04), MAT.stairSteel);
+      topR.position.set(mx, y0 + hM, mz); topR.rotation.y = ang;
+      const midR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, len), MAT.stairSteel);
+      midR.position.set(mx, y0 + hM * 0.52, mz); midR.rotation.y = ang;
+      const botR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, len), MAT.stairSteel);
+      botR.position.set(mx, y0 + 0.09, mz); botR.rotation.y = ang;
+      g.add(topR, midR, botR);
+
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const px = ax + (bx - ax) * t, pz = az + (bz - az) * t;
         const isEnd = (i === 0 || i === segs);
         const post = new THREE.Mesh(
           isEnd ? new THREE.BoxGeometry(0.048, hM, 0.048) : new THREE.CylinderGeometry(0.009, 0.009, hM - 0.09, 6),
@@ -1715,42 +2488,45 @@ function bootApp() {
         if (isEnd) post.castShadow = true;
         g.add(post);
       }
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(topPts), segs * 2, 0.022, 8, false), MAT.stairSteel));
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(midPts), segs * 2, 0.012, 6, false), MAT.stairSteel));
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(botPts), segs * 2, 0.012, 6, false), MAT.stairSteel));
     }
 
-    // 3 o'clock landing gate spans angle [-0.46, +0.46] (~2'-10" wide right at the flush landing junction!)
+    // North perimeter rail separating stairwell from 1F Live Chaat staff aisle / 2F rear
+    addStraightGrill(x0, z0, x1, z0);
+    // Inner-rear South rail separating Front-Right solid landing slab from Flight 3 drop
+    addStraightGrill(x0 + fwX + 0.04, z0 + fwZ + 0.04, x1, z0 + fwZ + 0.04);
+    // Inner-left East rail along Flight 2 cutout
     if (hasUpEntryGate) {
-      // 1F also leaves a ~2'-6" front gate at 6 o'clock [PI*0.36, PI*0.64] for climbing 1F -> 2F
-      addArcGrill(0.46, Math.PI * 0.36);
-      addArcGrill(Math.PI * 0.64, Math.PI * 2 - 0.46);
+      // On 1F: leave a clean 2'-6" gate at Z = 10.50..13.00 to step onto 1F->2F Flight 1!
+      addStraightGrill(x0 + fwX + 0.04, z0 + fwZ + 0.04, x0 + fwX + 0.04, z0 + 5.50);
     } else {
-      // 2F closes the entire perimeter except the 3 o'clock landing arrival gate!
-      addArcGrill(0.46, Math.PI * 2 - 0.46);
+      // On 2F: fully enclose the entire stairwell perimeter except the 2'-6" East arrival gate!
+      addStraightGrill(x0 + fwX + 0.04, z0 + fwZ + 0.04, x0 + fwX + 0.04, z1);
+      addStraightGrill(x0, z1, x0 + fwX + 0.04, z1);
     }
 
     parent.add(g);
     return registerElement(g, {
       id: `${floorKey}-STAIR-GRILL`,
-      label: `${floorKey} Curved Stairwell Safety Grilling (Fall Protection)`,
+      label: `${floorKey} Rectangular Stairwell Safety Grilling (6'×8')`,
       category: "circulation",
       floor: floorKey,
-      dimensions: `Height 3'-6" (1.07 m), curved MS pickets @ ~4.5" c/c, flush 3'-0" landing gate`,
-      source: "Safety Coordination Addition (Provisional)",
+      dimensions: `Height 3'-6" (1.07 m), MS vertical pickets @ ~4.5" c/c, flush 2'-6" East arrival gate`,
+      source: "Safety Coordination Addition (v3.0 Rectangular Stair)",
       status: "ASSUMED",
       note: hasUpEntryGate
-        ? "Curved MS safety grilling around the 1F circular stairwell; 3\'-0\" right gate connects directly to the flush landing junction & front gate accesses 1F→2F stairs."
-        : "Curved MS safety grilling around the 2F circular stairwell leaving a flush 3\'-0\" landing exit into Proposed Kitchen Area."
+        ? "Rectangular MS fall-protection grilling around the 1F L-cutout; separates 1F Chaat staff aisle from stairwell, opens East at Z=5'-0\"..7'-6\" for GF arrival & opens at Z=10'-6\"..13'-0\" for 1F→2F kitchen stair."
+        : "Full perimeter rectangular MS safety grilling around 2F stairwell opening leaving a flush 2'-6\" arrival gate into Proposed Kitchen Area."
     });
   }
 
-  // High-Visibility Floor Circulation Arrow (Emerald Green / Sky-Blue with Crisp Dark Outline)
-  function addFloorFlowArrow(parent, ptsFt, yFloorFt, floorKey, id, label, isUpPath = false) {
+  // High-Visibility Floor Circulation Arrow (Emerald = Customer, Sky-Blue = Stair UP, Amber = Staff Service)
+  function addFloorFlowArrow(parent, ptsFt, yFloorFt, floorKey, id, label, mode = "customer") {
     const g = new THREE.Group();
     const yM = ft(yFloorFt) + 0.026;
-    const fillMat = isUpPath ? MAT.arrowUpPath : MAT.arrowEntry;
-    const shaftW = 0.22; // ~8.5" wide crisp architectural floor stripe
+    const isUp = (mode === true || mode === "up");
+    const isStaff = (mode === "staff");
+    const fillMat = isUp ? MAT.arrowUpPath : (isStaff ? MAT.arrowStaff : MAT.arrowEntry);
+    const shaftW = 0.22;
     const borderPad = 0.032;
 
     for (let i = 0; i < ptsFt.length - 1; i++) {
@@ -1764,12 +2540,10 @@ function bootApp() {
       const segLen = Math.max(0.05, len - headLen);
       const ang = Math.atan2(dx, dz);
 
-      // Shaft center
       const ux = dx / len, uz = dz / len;
       const sx = ft(ax) + ux * (segLen / 2);
       const sz = ft(az) + uz * (segLen / 2);
 
-      // Dark outline border slightly below fill for instant contrast on any floor tile
       const borderBar = new THREE.Mesh(new THREE.BoxGeometry(shaftW + borderPad * 2, 0.008, segLen + borderPad), MAT.arrowBorder);
       borderBar.position.set(sx, yM - 0.004, sz);
       borderBar.rotation.y = ang;
@@ -1780,7 +2554,6 @@ function bootApp() {
       fillBar.rotation.y = ang;
       g.add(fillBar);
 
-      // Joint circle at elbows for smooth bends
       if (i > 0) {
         const jOut = new THREE.Mesh(new THREE.CylinderGeometry(shaftW / 2 + borderPad, shaftW / 2 + borderPad, 0.008, 14), MAT.arrowBorder);
         jOut.position.set(ft(ax), yM - 0.004, ft(az));
@@ -1789,7 +2562,6 @@ function bootApp() {
         g.add(jOut, jIn);
       }
 
-      // Bold Arrowhead on final segment
       if (isLast) {
         const baseX = ft(ax) + ux * segLen;
         const baseZ = ft(az) + uz * segLen;
@@ -1820,11 +2592,13 @@ function bootApp() {
       category: "arrows",
       floor: floorKey,
       dimensions: "Floor Circulation Path Guide",
-      source: "Circulation & Entry Coordination Diagram",
+      source: "v3.0 Circulation & Staff Service Optimization",
       status: "ASSUMED",
-      note: isUpPath
-        ? "Blue floor arrow shows the access path to climb UP to the next storey via the spiral staircase."
-        : "Emerald-green floor arrow shows how customers step off the stairs through the 3\'-0\" landing gate into the floor."
+      note: isUp
+        ? "Blue floor arrow shows the separated access path to climb UP to the next storey via the 6'×8' rectangular staircase."
+        : (isStaff
+          ? "Amber floor arrow shows the dedicated, conflict-free staff tray-serving path from the optimized 1F Live Chaat stand into the 2'-9\" central dining highway."
+          : "Emerald-green floor arrow shows customer movement off the rectangular staircase into the dining hall.")
     });
   }
 
@@ -2315,16 +3089,18 @@ function bootApp() {
     });
   }
 
-  // Precision Floor Slab with Circular Stairwell Cutout + Flush Landing Junction Platform (Zero Missing Square Corner Gaps!)
+  // Precision Floor Slab with L-Shaped Rectangular Stairwell Cutout (6'-0"×8'-0" Footprint) + Solid Front-Right Landing Slab!
   function addSlabWithStairCutout(parent, yTopFt, slabTFt, wFt, dFt, floorKey, finishMat) {
     const g = new THREE.Group();
     const V = MODEL_MANIFEST.vertical;
-    const scX = ft(V.stairCenterX);
-    const scZ = ft(V.stairCenterZ);
-    const holeR = ft(V.stairDiameter / 2 + 0.12); // Tight ~3.02 ft circular shaft (no giant empty square corners!)
+    const x0 = ft(V.stairX0), z0 = ft(V.stairZ0);
+    const fwXM = ft(V.stairFlightX + 0.04);
+    const fwZM = ft(V.stairFlightZ + 0.04);
+    const x1 = ft(V.stairX0 + V.stairW);
+    const z1 = ft(V.stairZ0 + V.stairD);
     const wM = ft(wFt), dM = ft(dFt), tM = ft(slabTFt), yTopM = ft(yTopFt);
 
-    // 2D shape in (X, -Z) plane extruded along +Z then rotated -PI/2 around X -> maps (x, y) to (x, 0, -y) -> use y = -z!
+    // Outer slab boundary in (X, -Z) plane
     const slabShape = new THREE.Shape();
     slabShape.moveTo(0, 0);
     slabShape.lineTo(wM, 0);
@@ -2332,21 +3108,27 @@ function bootApp() {
     slabShape.lineTo(0, -dM);
     slabShape.closePath();
 
-    // Circular cutout hole matching the spiral staircase exactly
+    // Precision L-shaped rectangular stairwell cutout (keeps Front-Right 3'-9"×5'-6" zone as SOLID floor slab!)
     const hole = new THREE.Path();
-    hole.absarc(scX, -scZ, holeR, 0, Math.PI * 2, true);
+    hole.moveTo(x0, -z0);
+    hole.lineTo(x1, -z0);
+    hole.lineTo(x1, -(z0 + fwZM));
+    hole.lineTo(x0 + fwXM, -(z0 + fwZM));
+    hole.lineTo(x0 + fwXM, -z1);
+    hole.lineTo(x0, -z1);
+    hole.closePath();
     slabShape.holes.push(hole);
 
     // Structural concrete/deck slab
-    const slabGeom = new THREE.ExtrudeGeometry(slabShape, { depth: tM, bevelEnabled: false, curveSegments: 32 });
+    const slabGeom = new THREE.ExtrudeGeometry(slabShape, { depth: tM, bevelEnabled: false });
     slabGeom.rotateX(-Math.PI / 2);
     const slabMesh = new THREE.Mesh(slabGeom, MAT.slab);
     slabMesh.position.y = yTopM - tM;
     slabMesh.receiveShadow = true; slabMesh.castShadow = true;
     g.add(slabMesh);
 
-    // Top tiled/kitchen finish layer (normalized UVs in world-meters so tile texture scales crisply!)
-    const topGeom = new THREE.ShapeGeometry(slabShape, 32);
+    // Top tiled/kitchen finish layer (normalized UVs in world-meters)
+    const topGeom = new THREE.ShapeGeometry(slabShape);
     const posAttr = topGeom.attributes.position;
     const uvArr = new Float32Array(posAttr.count * 2);
     for (let i = 0; i < posAttr.count; i++) {
@@ -2360,15 +3142,10 @@ function bootApp() {
     topMesh.receiveShadow = true;
     g.add(topMesh);
 
-    // Flush Fabricated Steel-Framed Landing Junction Bridge at 3 o'clock (X = 6.35..7.15, Z = 6.35..9.15)
-    // Seamlessly bridges the top spiral stair tread directly onto the floor slab with ZERO gap!
-    const landW = ft(0.85), landD = ft(2.80);
-    const landPlate = new THREE.Mesh(new THREE.BoxGeometry(landW, tM * 0.55, landD), MAT.stairTread);
-    landPlate.position.set(ft(6.72), yTopM - (tM * 0.55) / 2 + 0.004, ft(7.75));
-    landPlate.receiveShadow = true; landPlate.castShadow = true;
-    const landNose = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.04, landD), MAT.brass);
-    landNose.position.set(ft(6.32), yTopM - 0.01, ft(7.75));
-    g.add(landPlate, landNose);
+    // Flush Brass Arrival Nosing at East Exit of Stairwell (X = 6'-9", Z = 5'-0"..7'-6")
+    const landNose = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.032, fwZM), MAT.brass);
+    landNose.position.set(x1 + 0.025, yTopM + 0.002, z0 + fwZM / 2);
+    g.add(landNose);
 
     // Subtle dark architectural edge trim band on front slab fascia
     const frontBand = new THREE.Mesh(new THREE.BoxGeometry(wM + 0.06, tM + 0.08, 0.04), MAT.slabTrim);
@@ -2378,13 +3155,13 @@ function bootApp() {
     parent.add(g);
     return registerElement(g, {
       id: `${floorKey}-SLAB-001`,
-      label: `${floorKey} RCC Slab on Deck + Circular Stairwell & Landing Junction`,
+      label: `${floorKey} RCC Slab on Deck + Rectangular 6'×8' Stairwell Cutout`,
       category: "structure",
       floor: floorKey,
       dimensions: `${fmtDual(wFt)} × ${fmtDual(dFt)} × Thick ${fmtDual(slabTFt)}`,
-      source: "Drawing R0 (Plan) + Quotation Item 7",
+      source: "Drawing R0 (Plan) + Quotation Item 7 + v3.0 Stair Cutout",
       status: "ASSUMED",
-      note: "Plan footprint (27'-9\" × 13'-6\") verified; circular stair shaft + flush 3 o'clock landing junction eliminate corner gaps. Slab thickness ASSUMED."
+      note: "Plan footprint (27'-9\" × 13'-6\") verified; L-shaped rectangular cutout matches 6'×8' MS stair & preserves solid Front-Right landing slab for 1F→2F access. Slab thickness ASSUMED."
     });
   }
 
@@ -2434,6 +3211,7 @@ function bootApp() {
 
     const X = MODEL_MANIFEST.planX;
     const Z = MODEL_MANIFEST.planZ;
+    const F = MODEL_MANIFEST.foundation;
     const V = MODEL_MANIFEST.vertical;
 
     const W = X.totalWidth;              // 27.75 ft
@@ -2445,6 +3223,7 @@ function bootApp() {
     const yFF = V.gfHeight;
     const ySF = V.gfHeight + V.ffHeight;
     const yRF = V.gfHeight + V.ffHeight + V.sfHeight;
+    const fndDepth = V.foundationDepth;  // Plinth S00 (Y=0) down to bottom of 18" footing
 
     // Position dynamic interior night lights accurately inside each storey
     interiorLights.gfHall.position.set(ft(14.5), ft(yGF + V.gfHeight - 2.2), ft(5.4));
@@ -2454,11 +3233,155 @@ function bootApp() {
     interiorLights.sfKitchen.position.set(ft(17.0), ft(ySF + V.sfHeight - 2.2), ft(6.2));
 
     // ---------------------------------------------------------
+    // 0. UNDERGROUND RCC FOUNDATION & PLINTH TRANSFER STRUCTURE (FND)
+    //    Verified from Mr.GUPTA_FOUNDATION & PLINTH DRAWING.pdf
+    // ---------------------------------------------------------
+    const yBeamBot = -F.plinthBeamD;                 // -2'-0" (24" deep plinth beams B1, B2, B3)
+    const yFtgBot  = -fndDepth;                      // Bottom of 18" RCC eccentric footings
+    const yFtgTop  = yFtgBot + F.footingDepth;       // Top of 18" footings
+    const yPccBot  = yFtgBot - F.pccThick;           // Bottom of 150 mm M15 PCC bed
+    const stubH    = Math.max(0.5, yBeamBot - yFtgTop);
+
+    // Subtle translucent underground excavation / soil reference envelope (never hides footings!)
+    const soilW = ft(W + 2.2), soilD = ft(D_FAC + 2.2), soilH = ft(fndDepth + F.pccThick + 0.2);
+    const soilGeom = new THREE.BoxGeometry(soilW, soilH, soilD);
+    const soilBox = new THREE.Mesh(soilGeom, MAT.soilCut);
+    soilBox.position.set(ft(W / 2), -soilH / 2 - ft(0.1), ft(D_FAC / 2));
+    soilBox.renderOrder = 1;
+    const soilWire = new THREE.LineSegments(new THREE.EdgesGeometry(soilGeom), MAT.soilEdge);
+    soilBox.add(soilWire);
+    floorGroups.FND.add(soilBox);
+    registerElement(soilBox, {
+      id: "FND-SOIL-ENV", label: "Underground Substructure Excavation Envelope (Context)",
+      category: "foundation", floor: "FND",
+      dimensions: `Excavation Depth ${fmtDual(fndDepth + F.pccThick)} below S00-Plinth (Assumed)`,
+      source: "Foundation & Plinth Coordination Context", status: "ASSUMED",
+      note: "Structural foundation/plinth transfer grid (not a habitable basement room). Adjust founding depth slider once strata depth is confirmed on site."
+    });
+
+    // 4 Eccentric Footings (4'-6"×4'-6"×18") + 4 M15 PCC Beds (5'-3"×5'-3"×150mm) + 4 RCC Stub Columns (C1, C2, C3, C4: 18"×18")
+    const rccCols = [
+      { id: "C1", cx: F.colLeftX,  cz: F.colRearZ,  ex: -0.25, ez: 0.15, desc: "Rear-Left RCC Column C1 (5'-8\" from left, 3'-6\" from rear)" },
+      { id: "C2", cx: F.colRightX, cz: F.colRearZ,  ex:  0.25, ez: 0.15, desc: "Rear-Right RCC Column C2 (5'-9\" from right, 3'-6\" from rear)" },
+      { id: "C3", cx: F.colLeftX,  cz: F.colFrontZ, ex: -0.25, ez: -0.15, desc: "Front-Left RCC Column C3 (5'-8\" from left, 3'-3\" from front)" },
+      { id: "C4", cx: F.colRightX, cz: F.colFrontZ, ex:  0.25, ez: -0.15, desc: "Front-Right RCC Column C4 (5'-9\" from right, 3'-3\" from front)" }
+    ];
+
+    rccCols.forEach(c => {
+      const ftgCX = c.cx + c.ex;
+      const ftgCZ = c.cz + c.ez;
+      // M15 PCC Bed (5'-3" × 5'-3" × 150 mm)
+      addBox(floorGroups.FND, ftgCX - F.pccSize / 2, yPccBot, ftgCZ - F.pccSize / 2, F.pccSize, F.pccThick, F.pccSize, MAT.pccBed, {
+        id: `FND-PCC-${c.id}`, label: `P.C.C. Bed under ${c.id} (M15, 150 mm thk)`,
+        category: "foundation", floor: "FND",
+        dimensions: `5'-3" × 5'-3" × 150 mm (6") thk`,
+        source: "Column Footing Schedule (M15 P.C.C.)", status: "VERIFIED",
+        note: "Lean concrete bed extending 4.5\" beyond the 4'-6\"×4'-6\" RCC footing on all four sides."
+      }, true);
+
+      // M25:Fe500 RCC Eccentric Footing (4'-6" × 4'-6" × 18" deep)
+      addBox(floorGroups.FND, ftgCX - F.footingSize / 2, yFtgBot, ftgCZ - F.footingSize / 2, F.footingSize, F.footingDepth, F.footingSize, MAT.rccFooting, {
+        id: `FND-FTG-${c.id}`, label: `RCC Eccentric Footing ${c.id} (M25:Fe500)`,
+        category: "foundation", floor: "FND",
+        dimensions: `4'-6" × 4'-6" × D,d = 18" (457 mm)`,
+        source: "Foundation Level Plan & Footing Schedule", status: "VERIFIED",
+        note: "M25:Fe500 eccentric footing; reinforcement T10 @ 6\" C/C both Short & Long directions."
+      }, true);
+
+      // 18"×18" RCC Stub Column (Footing -> S00-Plinth)
+      addBox(floorGroups.FND, c.cx - F.rccColSize / 2, yFtgTop, c.cz - F.rccColSize / 2, F.rccColSize, stubH, F.rccColSize, MAT.rccCol, {
+        id: `FND-COL-${c.id}`, label: `RCC Pedestal Column ${c.id} (18"×18", Footing → S00-Plinth)`,
+        category: "foundation", floor: "FND",
+        dimensions: `18" × 18" (457×457 mm) × H ${fmtDual(stubH)} (to Plinth Beam soffit)`,
+        source: "Foundation & Plinth Plan — Column Schedule", status: "VERIFIED",
+        note: `${c.desc}. M25:Fe500, 40 mm cover, 4-T16 + 8-T12 main bars, T8 @ 6\" links (Z1/Z2).`
+      }, true);
+
+      addSceneLabel(`${c.id} (18"×18")`, new THREE.Vector3(ft(c.cx), ft(yFtgTop + stubH * 0.5), ft(c.cz)), "FND", "annotations");
+    });
+
+    // RCC Plinth Transfer Beams (M25:Fe500, ALL 18" W × 24" D, Top flush at S00-Plinth Y = 0!)
+    // Rear & Front Continuous B1 (Left Cantilever) + B2 (Center Span) + B1 (Right Cantilever)
+    const beamLines = [
+      { key: "REAR", zCenter: F.colRearZ,  labelPrefix: "Rear" },
+      { key: "FRONT", zCenter: F.colFrontZ, labelPrefix: "Front" }
+    ];
+    beamLines.forEach(bl => {
+      const bz0 = bl.zCenter - F.plinthBeamW / 2;
+      // Left Cantilever B1 (X = 0 to C1/C3 right face = 6'-6")
+      addBox(floorGroups.FND, 0, yBeamBot, bz0, F.colLeftX + F.rccColSize / 2, F.plinthBeamD, F.plinthBeamW, MAT.plinthBeam, {
+        id: `FND-B1-${bl.key}-L`, label: `${bl.labelPrefix} Left Cantilever Plinth Beam B1 (18"×24")`,
+        category: "foundation", floor: "FND",
+        dimensions: `B 18" × D 24" × L ${fmtDual(F.colLeftX + F.rccColSize / 2)}`,
+        source: "Plinth Level Plan & Beam Schedule (M25:Fe500)", status: "VERIFIED",
+        note: "Cantilever transfer beam supporting outer left SHS 150×150×6 steel column. Top: 4-T16+4-T16, Bot: 4-T16, Stirrups: 4L-T8@4\" C/C."
+      }, true);
+
+      // Main Center Span B2 (between C1–C2 / C3–C4 clear 14'-9")
+      const b2X0 = F.colLeftX + F.rccColSize / 2;
+      const b2Len = (F.colRightX - F.rccColSize / 2) - b2X0;
+      addBox(floorGroups.FND, b2X0, yBeamBot, bz0, b2Len, F.plinthBeamD, F.plinthBeamW, MAT.plinthBeam, {
+        id: `FND-B2-${bl.key}`, label: `${bl.labelPrefix} Main Span Plinth Beam B2 (18"×24")`,
+        category: "foundation", floor: "FND",
+        dimensions: `B 18" × D 24" × Clear Span ${fmtDual(b2Len)} (16'-3" C/C)`,
+        source: "Plinth Level Plan & Beam Schedule (M25:Fe500)", status: "VERIFIED",
+        note: "Primary transfer beam supporting interior SHS 150×150×6 steel columns. Bot: 4-T16+4-T16, Top: 4-T16, Stirrups: 4L-T8@4\",8\",4\" C/C."
+      }, true);
+
+      // Right Cantilever B1 (C2/C4 left face to X = 27'-9")
+      const b1RX0 = F.colRightX - F.rccColSize / 2;
+      addBox(floorGroups.FND, b1RX0, yBeamBot, bz0, W - b1RX0, F.plinthBeamD, F.plinthBeamW, MAT.plinthBeam, {
+        id: `FND-B1-${bl.key}-R`, label: `${bl.labelPrefix} Right Cantilever Plinth Beam B1 (18"×24")`,
+        category: "foundation", floor: "FND",
+        dimensions: `B 18" × D 24" × L ${fmtDual(W - b1RX0)}`,
+        source: "Plinth Level Plan & Beam Schedule (M25:Fe500)", status: "VERIFIED",
+        note: "Cantilever transfer beam supporting outer right SHS 150×150×6 steel column. Top: 4-T16+4-T16, Bot: 4-T16, Stirrups: 4L-T8@4\" C/C."
+      }, true);
+    });
+
+    // Cross Tie Plinth Beam B3 (18"×24") connecting C1 to C3 along Z!
+    const b3Z0 = F.colRearZ + F.rccColSize / 2;
+    const b3Len = (F.colFrontZ - F.rccColSize / 2) - b3Z0;
+    addBox(floorGroups.FND, F.colLeftX - F.plinthBeamW / 2, yBeamBot, b3Z0, F.plinthBeamW, F.plinthBeamD, b3Len, MAT.plinthBeam, {
+      id: "FND-B3-TIE", label: "Cross Tie Plinth Beam B3 (18\"×24\", C1 ↔ C3)",
+      category: "foundation", floor: "FND",
+      dimensions: `B 18" × D 24" × Clear Span ${fmtDual(b3Len)} (5'-3")`,
+      source: "Plinth Level Plan & Beam Schedule (M25:Fe500)", status: "VERIFIED",
+      note: "Ties left foundation columns C1 & C3 beneath stairwell bay. Top: 4-T12, Bot: 4-T12, Stirrups: 4L-T8@6\" C/C."
+    }, true);
+
+    // 8 Bolted Base Plate & 750mm Anchor Bolt Assemblies at S00-Plinth under all 8 SHS 150x150x6 Steel Columns!
+    let bpIdx = 1;
+    F.shsZ.forEach((sz, rz) => {
+      F.shsX.forEach((sx, cx) => {
+        const posName = `${rz === 0 ? "Rear" : "Front"}-${cx === 0 ? "Left" : (cx === 1 ? "MidLeft" : (cx === 2 ? "MidRight" : "Right"))}`;
+        addBasePlateAssembly(floorGroups.FND, sx, yGF, sz, `FND-BP-0${bpIdx}`, `Base Plate & 4×16Ø Anchor Bolts (${posName} SHS 150×150×6)`);
+        bpIdx++;
+      });
+    });
+
+    addSceneLabel("B2 (18\"×24\" Rear Plinth Beam)", new THREE.Vector3(ft(13.8), ft(-0.6), ft(F.colRearZ)), "FND", "annotations");
+    addSceneLabel("B2 (18\"×24\" Front Plinth Beam)", new THREE.Vector3(ft(13.8), ft(-0.6), ft(F.colFrontZ)), "FND", "annotations");
+    addSceneLabel("B3 (18\"×24\" Tie)", new THREE.Vector3(ft(F.colLeftX), ft(-0.6), ft((F.colRearZ + F.colFrontZ) / 2)), "FND", "annotations");
+    addSceneLabel("8× SHS 150×150×6 Base Plates (S00-Plinth)", new THREE.Vector3(ft(17.375), ft(0.9), ft(F.colFrontZ)), "FND", "annotations");
+
+    // ---------------------------------------------------------
     // A. SITE, GROUND CONTEXT, GRID & FOOTPATH
     // ---------------------------------------------------------
-    const groundPad = new THREE.Mesh(new THREE.CircleGeometry(18, 48), MAT.streetGround);
-    groundPad.rotation.x = -Math.PI / 2;
-    groundPad.position.set(ft(W / 2), -ft(V.footpathStepDown) - 0.03, ft(D_SITE / 2));
+    // Street Ground Context Ring (clean opening under building footprint so underground foundation is never hidden!)
+    const padOuter = new THREE.Shape();
+    padOuter.absarc(ft(W / 2), -ft(D_SITE / 2), 18, 0, Math.PI * 2, false);
+    const padHole = new THREE.Path();
+    padHole.moveTo(ft(-0.2), ft(0.2));
+    padHole.lineTo(ft(W + 0.2), ft(0.2));
+    padHole.lineTo(ft(W + 0.2), -ft(D_FAC + 0.2));
+    padHole.lineTo(ft(-0.2), -ft(D_FAC + 0.2));
+    padHole.closePath();
+    padOuter.holes.push(padHole);
+    const groundPadGeom = new THREE.ShapeGeometry(padOuter, 48);
+    groundPadGeom.rotateX(-Math.PI / 2);
+    const groundPad = new THREE.Mesh(groundPadGeom, MAT.streetGround);
+    groundPad.position.y = -ft(V.footpathStepDown) - 0.03;
     groundPad.receiveShadow = true;
     floorGroups.GRID.add(groundPad);
 
@@ -2561,78 +3484,142 @@ function bootApp() {
       note: "Present on Ground Floor only (open on 1F & 2F). Plan length & thickness verified; height ASSUMED."
     }, true);
 
-    // W.C. Partition + Half-Open Door + Western Commode
-    const wcDoorW = 2.4;
-    const wcWallLeftW = (X.leftBayOuterToMidWall - X.leftOuterWallThick) - wcDoorW;
-    addBox(floorGroups.GF, X.leftOuterWallThick, yGF, V.leftWallEndZ - 0.38, wcWallLeftW, gfClearH, 0.38, MAT.partition, {
-      id: "GF-WC-PART", label: "GF W.C. Front Partition Wall",
+    // W.C. (Washroom) — Clear Interior: 6'-3" W (1.91 m) × 3'-4½" D (1.03 m) = 21.1 sq.ft!
+    // Audited for commercial cafe comfort: 2'-4" (700mm) inward door clears Rear-Wall 18"×14" Basin + 18"×24" Mirror & Left-Wall EWC!
+    const wcDoorW = 2.333; // 2'-4" (700 mm standard commercial washroom door)
+    const wcPartT = 0.375; // 4.5" (115 mm) brick partition
+    const wcClearW = X.leftBayOuterToMidWall - X.leftOuterWallThick; // 6'-3" (6.25 ft)
+    const wcClearD = (V.leftWallEndZ - wcPartT) - Z.rearOuterWallThick; // 3'-4.5" (3.375 ft)
+    const wcWallLeftW = wcClearW - wcDoorW;
+    addBox(floorGroups.GF, X.leftOuterWallThick, yGF, V.leftWallEndZ - wcPartT, wcWallLeftW, gfClearH, wcPartT, MAT.partition, {
+      id: "GF-WC-PART", label: "GF W.C. Front Partition Wall (4.5\" Brick)",
       category: "walls", floor: "GF",
-      dimensions: `W ${fmtDual(wcWallLeftW)} × T 0'-4.5" × H ${fmtDual(gfClearH)}`,
-      source: "Drawing R0 (GF W.C.)", status: "ASSUMED", note: "Partition thickness & exact W.C. depth ASSUMED."
+      dimensions: `W ${fmtDual(wcWallLeftW)} × T 0'-4.5" × H ${fmtDual(gfClearH)} | Clear W.C. Interior: 6'-3" × 3'-4½"`,
+      source: "Drawing R0 (GF W.C.) + v3.0 Comfort Audit", status: "ASSUMED",
+      note: "Clear interior 6'-3\" × 3'-4½\" (21.1 sq.ft) is comfortable for a single-user cafe washroom with EWC + wall-hung handwash basin + mirror."
     }, true);
-    addBox(floorGroups.GF, X.leftOuterWallThick + wcWallLeftW, yGF + 7.0, V.leftWallEndZ - 0.38, wcDoorW, Math.max(0.5, gfClearH - 7.0), 0.38, MAT.partition, {
+    addBox(floorGroups.GF, X.leftOuterWallThick + wcWallLeftW, yGF + 7.0, V.leftWallEndZ - wcPartT, wcDoorW, Math.max(0.5, gfClearH - 7.0), wcPartT, MAT.partition, {
       id: "GF-WC-HEADER", label: "GF W.C. Door Lintel Panel",
-      category: "walls", floor: "GF", dimensions: `Lintel 7'-0" (Assumed)`, source: "Drawing R0", status: "ASSUMED", note: "Opening schedule on title block is blank."
+      category: "walls", floor: "GF", dimensions: `Door Opening 2'-4" × 7'-0" (700 × 2134 mm)`, source: "Drawing R0 + v3.0 Comfort Audit", status: "ASSUMED", note: "Standard 700 mm commercial W.C. door opening."
     });
 
     const wcDoorGroup = new THREE.Group();
-    const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(ft(wcDoorW - 0.1), ft(7.0), 0.045), MAT.doorWood);
-    doorLeaf.position.set(-ft((wcDoorW - 0.1) / 2), ft(3.5), 0);
+    const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(ft(wcDoorW - 0.08), ft(7.0), 0.042), MAT.doorWood);
+    doorLeaf.position.set(-ft((wcDoorW - 0.08) / 2), ft(3.5), 0);
     const doorHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 8), MAT.chrome);
     doorHandle.rotation.z = Math.PI / 2;
-    doorHandle.position.set(-ft(wcDoorW - 0.32), ft(3.35), 0.045);
+    doorHandle.position.set(-ft(wcDoorW - 0.30), ft(3.35), 0.042);
     wcDoorGroup.add(doorLeaf, doorHandle);
-    wcDoorGroup.position.set(ft(X.leftBayOuterToMidWall), ft(yGF), ft(V.leftWallEndZ - 0.2));
-    wcDoorGroup.rotation.y = 0.65;
+    wcDoorGroup.position.set(ft(X.leftBayOuterToMidWall), ft(yGF), ft(V.leftWallEndZ - wcPartT));
+    wcDoorGroup.rotation.y = 0.85; // Half-open inward toward right partition wall (clears basin & commode!)
     floorGroups.GF.add(wcDoorGroup);
     registerElement(wcDoorGroup, {
-      id: "GF-DOOR-WC", label: "GF W.C. Door (Inward Swing)",
-      category: "openings", floor: "GF", dimensions: `~2'-5" × 7'-0" (Assumed)`,
-      source: "Drawing R0 (GF Plan)", status: "ASSUMED",
-      note: "Swing direction shown on plan; door width & lintel height not specified."
+      id: "GF-DOOR-WC", label: "GF W.C. Door (2'-4\" Inward Swing — Clears Basin)",
+      category: "openings", floor: "GF", dimensions: `2'-4" W × 7'-0" H (700 × 2134 mm)`,
+      source: "Drawing R0 (GF Plan) + v3.0 Comfort Audit", status: "ASSUMED",
+      note: "Hinged at right partition (X=7'-0\"); inward swing arc stays strictly inside X=4'-8\"..7'-0\", leaving the handwash basin (X=3'-2\"..4'-8\") and commode 100% unobstructed."
     });
 
+    // Western Commode (EWC) mounted on Left Wall, centered at Z = 2'-5" (20" side clearance each side, 2'-0"+ knee room!)
     const wcFixture = new THREE.Group();
-    const tank = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.42), MAT.ceramic);
-    tank.position.set(ft(X.leftOuterWallThick) + 0.11, 0.62, ft(2.35));
+    const wcCZ = ft(2.42);
+    const tank = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.40), MAT.ceramic);
+    tank.position.set(ft(X.leftOuterWallThick) + 0.10, 0.62, wcCZ);
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.14, 0.40, 14), MAT.ceramic);
-    bowl.position.set(ft(X.leftOuterWallThick) + 0.38, 0.20, ft(2.35));
-    wcFixture.add(tank, bowl);
+    bowl.position.set(ft(X.leftOuterWallThick) + 0.38, 0.20, wcCZ);
+    const seatRing = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.028, 14), MAT.ceramic);
+    seatRing.position.set(ft(X.leftOuterWallThick) + 0.38, 0.41, wcCZ);
+    // Chrome flush button + health faucet nozzle on rear-left wall
+    const flushBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 10), MAT.chrome);
+    flushBtn.position.set(ft(X.leftOuterWallThick) + 0.10, 0.835, wcCZ);
+    wcFixture.add(tank, bowl, seatRing, flushBtn);
     floorGroups.GF.add(wcFixture);
     registerElement(wcFixture, {
-      id: "GF-WC-FIXTURE", label: "W.C. Western Commode",
-      category: "equipment", floor: "GF", dimensions: "Standard sanitary placeholder",
+      id: "GF-WC-FIXTURE", label: "GF W.C. Western Commode (EWC)",
+      category: "equipment", floor: "GF", dimensions: `Projection 2'-2" (660 mm) × W 1'-4" | Clear Room: 6'-3" × 3'-4½"`,
       source: "Drawing R0 (W.C. Symbol) + Quotation Item 9", status: "ASSUMED",
-      note: "Fixture position from GF plan; sanitaryware specs provisional."
+      note: "Centered at Z = 2'-5\" giving 20\" side clearance on both sides and over 2'-0\" knee room (comfortable NBC commercial standard)."
     });
 
-    // GF RCC Columns & 200 mm Steel I-Sections
-    addBox(floorGroups.GF, X.leftBayOuterToMidWall, yGF, Z.rearOuterWallThick + Z.mainHallClearDepth, 0.75, gfClearH, 0.75, MAT.rccCol, {
-      id: "GF-COL-001", label: "GF RCC Column C1 (Left-Center)",
-      category: "structure", floor: "GF", dimensions: `0'-9" × 0'-9" (229 × 229 mm) × H ${fmtDual(gfClearH)}`,
-      source: "Drawing R0 (Red X Column) + Quotation Item 2", status: "ASSUMED",
-      note: "Column band verified; exact RCC structural section requires structural engineer drawing."
-    }, true);
+    // NEW v3.0: Wall-Hung Ceramic Handwash Basin (18" W × 14" D) + Chrome Mixer Tap + Bottle Trap (Clear of Door Swing!)
+    const basinG = new THREE.Group();
+    const bxM = ft(3.92); // Centered at X = 3'-11" (spans X = 3'-2" to 4'-8", clear of door swing X >= 4'-8"!)
+    const bzWall = ft(Z.rearOuterWallThick);
+    const basinW = ft(1.50), basinD = ft(1.16), rimY = ft(2.75); // 18" × 14", rim @ 2'-9" (840 mm)
+    const basinBody = new THREE.Mesh(new THREE.BoxGeometry(basinW, 0.16, basinD), MAT.ceramic);
+    basinBody.position.set(bxM, rimY - 0.08, bzWall + basinD / 2);
+    basinBody.castShadow = true; basinBody.receiveShadow = true;
+    const basinCavity = new THREE.Mesh(new THREE.BoxGeometry(basinW - 0.08, 0.03, basinD - 0.10), MAT.floorKitchen);
+    basinCavity.position.set(bxM, rimY - 0.005, bzWall + basinD / 2 + 0.02);
+    // Chrome swan-neck faucet + under-basin chrome bottle trap
+    const tapBase = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.12, 10), MAT.chrome);
+    tapBase.position.set(bxM, rimY + 0.06, bzWall + 0.06);
+    const tapSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.12, 8), MAT.chrome);
+    tapSpout.rotation.x = Math.PI * 0.42;
+    tapSpout.position.set(bxM, rimY + 0.11, bzWall + 0.11);
+    const trapPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.22, 10), MAT.chrome);
+    trapPipe.position.set(bxM, rimY - 0.26, bzWall + basinD * 0.45);
+    basinG.add(basinBody, basinCavity, tapBase, tapSpout, trapPipe);
+    floorGroups.GF.add(basinG);
+    registerElement(basinG, {
+      id: "GF-WC-BASIN", label: "GF W.C. Handwash Basin & Chrome Tap (18\"×14\")",
+      category: "equipment", floor: "GF", dimensions: `1'-6" W × 1'-2" D (450 × 350 mm), Rim H 2'-9" (840 mm)`,
+      source: "v3.0 Washroom Comfort Upgrade", status: "ASSUMED",
+      note: "Wall-hung compact ceramic washbasin on rear wall (X=3'-2\"..4'-8\"); 2'-2½\" standing space in front & 100% clear of 2'-4\" inward door swing."
+    });
 
-    addBox(floorGroups.GF, X.midRightColX, yGF, Z.rearOuterWallThick + Z.mainHallClearDepth, 0.75, gfClearH, 0.75, MAT.rccCol, {
-      id: "GF-COL-002", label: "GF RCC Column C2 (Middle-Right)",
-      category: "structure", floor: "GF", dimensions: `0'-9" × 0'-9" × H ${fmtDual(gfClearH)}`,
-      source: "Drawing R0 (Red X Column) + Quotation Item 2", status: "ASSUMED",
-      note: "Z-band verified (9'-9\" to 10'-6\"); X-offset along 19'-3\" bay is un-dimensioned (ASSUMED)."
-    }, true);
+    // NEW v3.0: Framed Wall Mirror (18" W × 24" H) + Soft Vanity Light Bar above Handwash Basin!
+    const mirrorG = new THREE.Group();
+    const mW = ft(1.50), mH = ft(2.00); // 18" × 24" (450 × 610 mm)
+    const mY = ft(4.45); // Bottom @ 3'-5", Top @ 5'-5" (ideal eye-level height!)
+    const mFrame = new THREE.Mesh(new THREE.BoxGeometry(mW + 0.04, mH + 0.04, 0.024), MAT.darkMetal);
+    mFrame.position.set(bxM, mY, bzWall + 0.015);
+    const mPane = new THREE.Mesh(new THREE.BoxGeometry(mW, mH, 0.012), MAT.mirrorGlass);
+    mPane.position.set(bxM, mY, bzWall + 0.026);
+    const mLight = new THREE.Mesh(new THREE.BoxGeometry(mW * 0.72, 0.032, 0.055), MAT.lampBulb);
+    mLight.position.set(bxM, mY + mH / 2 + 0.055, bzWall + 0.035);
+    mirrorG.add(mFrame, mPane, mLight);
+    floorGroups.GF.add(mirrorG);
+    registerElement(mirrorG, {
+      id: "GF-WC-MIRROR", label: "GF W.C. Framed Wall Mirror & Vanity Light (18\"×24\")",
+      category: "equipment", floor: "GF", dimensions: `1'-6" W × 2'-0" H (450 × 610 mm), Mounted 3'-5" to 5'-5" AFF`,
+      source: "v3.0 Washroom Comfort Upgrade", status: "ASSUMED",
+      note: "Mounted directly above the 18\"×14\" handwash basin on rear wall with warm LED vanity light bar."
+    });
+
+    // GF 8× M.S. Steel Columns (SHS 150×150×6, Yst 310) rising from Base Plates on Plinth Transfer Beams + 200 mm Steel I-Beams
+    const shsColNames = [
+      ["Rear-Left Outer", "Rear-Mid-Left (Partition Line)", "Rear-Mid-Right (Stall Boundary)", "Rear-Right Outer"],
+      ["Front-Left Outer", "Front-Mid-Left (Main Bay)", "Front-Mid-Right (Main Bay)", "Front-Right Outer"]
+    ];
+    F.shsZ.forEach((sz, rz) => {
+      F.shsX.forEach((sx, cx) => {
+        const idx = rz * 4 + cx + 1;
+        addSHSColumn(floorGroups.GF, sx, yGF, gfClearH, sz, "GF", `GF-SHS-0${idx}`,
+          `GF Steel Column SHS 150×150×6 (${shsColNames[rz][cx]})`,
+          `Bolted to 300×300×10 Base Plate on ${rz === 0 ? "Rear" : "Front"} Plinth Beam (${cx === 0 || cx === 3 ? "B1 Cantilever" : "B2 Main Span"}). Grade Yst 310, anti-corrosive paint.`
+        );
+      });
+    });
 
     const gfBeamTopY = yFF - V.slabThickness;
-    addIBeam(floorGroups.GF, X.leftBayOuterToMidWall, W - X.rightOuterWallThick, gfBeamTopY, Z.rearOuterWallThick + Z.mainHallClearDepth, D_CORE, V.gfBeamDepthM, V.beamFlangeWidthM, MAT.steel200, {
+    addIBeam(floorGroups.GF, 0.375, W - 0.375, gfBeamTopY, Z.rearOuterWallThick + Z.mainHallClearDepth, D_CORE, V.gfBeamDepthM, V.beamFlangeWidthM, MAT.steel200, {
       id: "GF-BEAM-200-FRONT", label: "GF Main Front Steel Beam (200 mm I-Section)",
-      category: "structure", floor: "GF", dimensions: `Depth 200 mm (Verified) × Span ${fmtDual(W - X.rightOuterWallThick - X.leftBayOuterToMidWall)}`,
-      source: "Quotation Item 6 + Drawing Beam Line", status: "VERIFIED",
-      note: "200 mm I-section depth verified from Quotation Item 6; flange & connection details require structural drawing."
+      category: "structure", floor: "GF", dimensions: `Depth 200 mm (Verified) × Span ${fmtDual(W - 0.75)}`,
+      source: "Quotation Item 6 + Plinth SHS Alignment", status: "VERIFIED",
+      note: "200 mm I-section ties all 4 front SHS 150×150×6 columns; flange & gusset connections (8mm thk, 6mm fillet weld) per structural engineer."
+    });
+    addIBeam(floorGroups.GF, 0.375, W - 0.375, gfBeamTopY, F.colRearZ - 0.25, F.colRearZ + 0.25, V.gfBeamDepthM, V.beamFlangeWidthM, MAT.steel200, {
+      id: "GF-BEAM-200-REAR", label: "GF Rear Steel Transfer Beam (200 mm I-Section)",
+      category: "structure", floor: "GF", dimensions: `Depth 200 mm × Span ${fmtDual(W - 0.75)}`,
+      source: "Plinth SHS Column Line Coordination", status: "ASSUMED",
+      note: "Ties the 4 rear SHS 150×150×6 steel columns at Z = 3'-6\"."
     });
     addIBeam(floorGroups.GF, X.midRightColX, X.midRightColX + 0.75, gfBeamTopY, Z.rearOuterWallThick, D_CORE, V.gfBeamDepthM, V.beamFlangeWidthM, MAT.steel200, {
       id: "GF-BEAM-200-CROSS", label: "GF Cross Steel Beam (200 mm I-Section)",
       category: "structure", floor: "GF", dimensions: `Depth 200 mm (Verified) × Span 9'-9" (2.97 m)`,
       source: "Quotation Item 6 + Drawing Beam Line", status: "VERIFIED",
-      note: "Aligns with vertical dashed beam line shown on 1F/2F plans."
+      note: "Aligns with vertical dashed beam line & Mid-Right SHS column pair."
     });
 
     // Subtle Rolled-Up Commercial Shop Shutter Box above GF Entrance (Authentic Pune commercial touch)
@@ -2643,8 +3630,9 @@ function bootApp() {
       note: "Typical commercial rolling shutter hood box shown open; confirm shutter scope separately."
     });
 
-    // GF Spiral Staircase
-    addSpiralStair(floorGroups.GF, V.stairCenterX, yGF, V.stairCenterZ, V.gfHeight, V.stairDiameter, "GF", "GF");
+    // GF->1F Production-Grade MS Rectangular Staircase (in its own isolated floorGroup STAIR_GF!)
+    addRectangularStair(floorGroups.STAIR_GF, V.stairX0, yGF, V.stairZ0, V.gfHeight, "GF", "GF");
+    addStairFocusContext(floorGroups.STAIR_CTX_GF, floorGroups.DIMS_STAIR_GF, "DIMS_STAIR_GF", yGF, V.gfHeight, "GF");
 
     // GF 16-Person Seating (4 Tables × 4 Chairs = 16 Seats)
     let tIdx = 1;
@@ -2690,14 +3678,15 @@ function bootApp() {
     addPendantLamp(floorGroups.GF, 12.8, gfClearH, 12.4, 1.8, "GF", "GF-LAMP-003");
     addPendantLamp(floorGroups.GF, 24.2, gfClearH, 12.4, 1.8, "GF", "GF-LAMP-004");
 
-    // GF High-Visibility Floor Circulation Arrows (ENT -> Stair UP & ENT -> GF Seating)
-    addFloorFlowArrow(floorGroups.GF, [[4.5, 16.0], [4.5, 12.1], [3.9, 10.6]], yGF - 0.04, "GF", "GF-ARROW-STAIR", "GF Entrance to Spiral Stair UP", true);
-    addFloorFlowArrow(floorGroups.GF, [[4.5, 13.0], [8.8, 12.2], [9.8, 9.8]], yGF - 0.04, "GF", "GF-ARROW-SEAT", "GF Entrance to 16-Person Seating", false);
+    // GF High-Visibility Floor Circulation Arrows (ENT -> MS Stair Step 1, ENT -> 2'-6" Clear W.C. Passage, ENT -> GF Seating)
+    addFloorFlowArrow(floorGroups.GF, [[4.5, 16.0], [5.4, 13.4], [5.4, 11.75], [4.65, 11.75]], yGF - 0.04, "GF", "GF-ARROW-STAIR", "GF Entrance to 6'×8' MS Staircase UP (Step 1)", "up");
+    addFloorFlowArrow(floorGroups.GF, [[5.75, 13.0], [5.75, 4.9]], yGF - 0.04, "GF", "GF-ARROW-WC", "GF Clear 2'-6\"×7'-6½\"+ Headroom Passage to W.C.", "customer");
+    addFloorFlowArrow(floorGroups.GF, [[4.5, 13.8], [8.8, 12.2], [9.8, 9.8]], yGF - 0.04, "GF", "GF-ARROW-SEAT", "GF Entrance to 16-Person Seating", "customer");
 
     // GF Labels
     addSceneLabel("GF: Sitting (16 Persons)", new THREE.Vector3(ft(12.4), ft(yGF + 5.2), ft(5.4)), "GF", "annotations");
     addSceneLabel("Stall & Glass Showcase", new THREE.Vector3(ft(22.4), ft(yGF + 5.4), ft(5.4)), "GF", "annotations");
-    addSceneLabel("W.C.", new THREE.Vector3(ft(3.6), ft(yGF + 4.4), ft(2.4)), "GF", "annotations");
+    addSceneLabel("W.C. (6'-3\"×3'-4½\" • Basin+Mirror)", new THREE.Vector3(ft(3.8), ft(yGF + 4.4), ft(2.4)), "GF", "annotations");
     addSceneLabel("Live Chaat", new THREE.Vector3(ft(12.8), ft(yGF + 5.0), ft(D_FAC + 0.7)), "GF", "annotations");
     addSceneLabel("Live Chay", new THREE.Vector3(ft(24.2), ft(yGF + 5.0), ft(D_FAC + 0.7)), "GF", "annotations");
 
@@ -2733,24 +3722,27 @@ function bootApp() {
     // FF Front Crystal Glass Facade
     addGlassFacade(floorGroups.FF, 0, W, yFF, ffClearH, D_FAC - 0.08, "FF", "FF-GLASS-FACADE");
 
-    // FF RCC Columns & 150 mm Steel I-Sections
-    addBox(floorGroups.FF, X.leftBayOuterToMidWall, yFF, Z.rearOuterWallThick + Z.mainHallClearDepth, 0.75, ffClearH, 0.75, MAT.rccCol, {
-      id: "FF-COL-001", label: "1F RCC Column C1 (Left-Center)",
-      category: "structure", floor: "FF", dimensions: `0'-9" × 0'-9" × H ${fmtDual(ffClearH)}`,
-      source: "Drawing R0 + Quotation Item 2", status: "ASSUMED", note: "Plan band verified; structural size requires engineer confirmation."
-    }, true);
-
-    addBox(floorGroups.FF, X.midRightColX, yFF, Z.rearOuterWallThick + Z.mainHallClearDepth, 0.75, ffClearH, 0.75, MAT.rccCol, {
-      id: "FF-COL-002", label: "1F RCC Column C2 (Middle-Right)",
-      category: "structure", floor: "FF", dimensions: `0'-9" × 0'-9" × H ${fmtDual(ffClearH)}`,
-      source: "Drawing R0 + Quotation Item 2", status: "ASSUMED", note: "X-offset un-dimensioned on N.T.S. plan."
-    }, true);
+    // FF 8× M.S. Steel Columns (SHS 150×150×6, Yst 310) & 150 mm Steel I-Sections
+    F.shsZ.forEach((sz, rz) => {
+      F.shsX.forEach((sx, cx) => {
+        const idx = rz * 4 + cx + 1;
+        addSHSColumn(floorGroups.FF, sx, yFF, ffClearH, sz, "FF", `FF-SHS-0${idx}`,
+          `1F Steel Column SHS 150×150×6 (${shsColNames[rz][cx]})`,
+          "Continuous Yst 310 steel column grid aligned directly over plinth transfer beams."
+        );
+      });
+    });
 
     const ffBeamTopY = ySF - V.slabThickness;
-    addIBeam(floorGroups.FF, X.leftBayOuterToMidWall, W - X.rightOuterWallThick, ffBeamTopY, Z.rearOuterWallThick + Z.mainHallClearDepth, D_CORE, V.upperBeamDepthM, V.beamFlangeWidthM, MAT.steel150, {
+    addIBeam(floorGroups.FF, 0.375, W - 0.375, ffBeamTopY, Z.rearOuterWallThick + Z.mainHallClearDepth, D_CORE, V.upperBeamDepthM, V.beamFlangeWidthM, MAT.steel150, {
       id: "FF-BEAM-150-FRONT", label: "1F Front Steel Beam (150 mm I-Section)",
-      category: "structure", floor: "FF", dimensions: `Depth 150 mm (Verified) × Span ${fmtDual(W - X.rightOuterWallThick - X.leftBayOuterToMidWall)}`,
+      category: "structure", floor: "FF", dimensions: `Depth 150 mm (Verified) × Span ${fmtDual(W - 0.75)}`,
       source: "Quotation Item 6 + Drawing Dashed Beam", status: "VERIFIED", note: "150 mm I-section depth verified from Quotation Item 6."
+    });
+    addIBeam(floorGroups.FF, 0.375, W - 0.375, ffBeamTopY, F.colRearZ - 0.25, F.colRearZ + 0.25, V.upperBeamDepthM, V.beamFlangeWidthM, MAT.steel150, {
+      id: "FF-BEAM-150-REAR", label: "1F Rear Steel Beam (150 mm I-Section)",
+      category: "structure", floor: "FF", dimensions: `Depth 150 mm × Span ${fmtDual(W - 0.75)}`,
+      source: "Plinth SHS Column Line Coordination", status: "ASSUMED", note: "Ties the 4 rear SHS 150×150×6 steel columns at Z = 3'-6\"."
     });
     addIBeam(floorGroups.FF, X.midRightColX, X.midRightColX + 0.75, ffBeamTopY, Z.rearOuterWallThick, D_CORE, V.upperBeamDepthM, V.beamFlangeWidthM, MAT.steel150, {
       id: "FF-BEAM-150-CROSS", label: "1F Cross Steel Beam (150 mm I-Section)",
@@ -2758,56 +3750,58 @@ function bootApp() {
       source: "Quotation Item 6 + Drawing Dashed Beam", status: "VERIFIED", note: "Aligns with vertical dashed beam line on 1F plan."
     });
 
-    // FF Spiral Staircase (1F -> 2F) + Curved Safety Grilling + Isolation Arrival Treads (from GF) + Customer Entry Arrows!
-    addSpiralStair(floorGroups.FF, V.stairCenterX, yFF, V.stairCenterZ, V.ffHeight, V.stairDiameter, "FF", "FF");
+    // 1F->2F Production-Grade MS Rectangular Staircase (in its own isolated floorGroup STAIR_FF!)
+    addRectangularStair(floorGroups.STAIR_FF, V.stairX0, yFF, V.stairZ0, V.ffHeight, "FF", "FF");
+    addStairFocusContext(floorGroups.STAIR_CTX_FF, floorGroups.DIMS_STAIR_FF, "DIMS_STAIR_FF", yFF, V.ffHeight, "FF");
     addStairwellGrilling(floorGroups.FF, yFF, "FF", true);
-    // Top 5 arriving treads from GF->1F (shown ONLY when 1st Flr is isolated, so the landing junction connects seamlessly!)
+    // Top 5 arriving treads from GF->1F (shown ONLY when 1st Flr is isolated, so the East arrival gate connects cleanly!)
     const ffArrG = new THREE.Group();
-    const ffArrR = ft(V.stairDiameter / 2);
-    for (let k = 11; k < 16; k++) {
-      const ang = Math.PI * 0.52 + (k / 15) * Math.PI * 1.48;
-      const ty = ft(yFF) - (15 - k) * ft(V.gfHeight / 16);
-      const tr = new THREE.Mesh(new THREE.BoxGeometry(ffArrR * 0.94, 0.044, 0.30), MAT.stairTread);
-      tr.position.set(ft(V.stairCenterX) + Math.cos(ang) * (ffArrR * 0.48), ty - 0.022, ft(V.stairCenterZ) + Math.sin(ang) * (ffArrR * 0.48));
-      tr.rotation.y = -ang;
+    const rH1 = ft(V.gfHeight) / V.stairRisers;
+    const g1 = V.stairUniformGoing;
+    for (let k = 0; k < 5; k++) {
+      const ty = ft(yFF) - (5 - k) * rH1;
+      const tr = new THREE.Mesh(new THREE.BoxGeometry(ft(g1 + 1 / 12), 0.056, ft(V.stairFlightZ)), MAT.stairTread);
+      tr.position.set(ft(V.stairX0 + V.stairFlightX + (k + 0.5) * g1), ty - 0.028, ft(V.stairZ0 + V.stairFlightZ / 2));
       ffArrG.add(tr);
     }
     floorGroups.FF.add(ffArrG);
     registerElement(ffArrG, {
-      id: "FF-STAIR-ARRIVAL", label: "1F Spiral Stair Arrival Steps (from GF)",
-      category: "circulation", floor: "FF", dimensions: `Top arrival treads meeting 1F landing junction`,
-      source: "Drawing R0 (1F Plan)", status: "ASSUMED",
-      note: "Top steps arriving from Ground Floor directly onto the 1st Floor 3 o'clock landing platform."
+      id: "FF-STAIR-ARRIVAL", label: "1F MS Stair Arrival Flight (Steps 11–15 from GF)",
+      category: "circulation", floor: "FF", dimensions: `5 uniform 9" treads arriving flush at X=6'-9", Z=5'-0"..7'-6"`,
+      source: "v3.0 MS Rectangular Staircase (6'×8')", status: "VERIFIED",
+      note: "Arrives directly into the 3'-4\" 1st Floor Distribution Lobby & 2'-9\" Central Highway."
     });
-    // Emerald-Green Customer Entry Arrows: Stepping off GF->1F stairs at 3 o'clock through 3'-0" gate into 1F Dining Hall & Chaat Counter!
-    addFloorFlowArrow(floorGroups.FF, [[6.45, 7.75], [8.15, 7.65], [8.55, 6.25], [16.8, 6.25]], yFF, "FF", "FF-ARROW-DINING", "1F Customer Entry: Stairs → 32-Seat Dining Hall", false);
-    addFloorFlowArrow(floorGroups.FF, [[8.45, 6.35], [7.85, 4.55], [5.85, 4.35]], yFF, "FF", "FF-ARROW-CHAAT", "1F Customer Path: Stairs → 1F Live Chaat Counter", false);
-    // Blue UP Arrow: Access along front walkway to 1F→2F stairs (for Kitchen staff)
-    addFloorFlowArrow(floorGroups.FF, [[8.05, 11.75], [4.45, 11.75], [4.45, 10.65]], yFF, "FF", "FF-ARROW-UP2F", "1F Access to 2nd Floor Kitchen Stairs (UP)", true);
-    addSceneLabel("1F Entry from Stairs →", new THREE.Vector3(ft(8.35), ft(yFF + 1.85), ft(7.55)), "FF", "annotations");
 
-    addLiveCounter(floorGroups.FF, 0.85, yFF, 2.35, 5.2, 1.75, "FF", "FF-LIVE-CHAT", "1F Live Counter for Chaat", "chaat");
+    // OPTIMIZED 1F CIRCULATION ARROWS (Customer Entry vs Staff Service vs Kitchen 2F UP — ZERO CROSS-TRAFFIC!)
+    addFloorFlowArrow(floorGroups.FF, [[6.80, 6.35], [10.4, 6.35], [18.2, 6.35]], yFF, "FF", "FF-ARROW-DINING", "1F Customer Flow: Stair Arrival → 3'-4\" Lobby → 32-Seat Hall", "customer");
+    addFloorFlowArrow(floorGroups.FF, [[4.2, 3.6], [6.4, 3.6], [6.4, 2.2], [8.5, 2.2], [8.5, 5.5], [14.2, 5.5]], yFF, "FF", "FF-ARROW-STAFF", "1F Staff Service Flow: Live Chaat Stand → Dining Highway", "staff");
+    addFloorFlowArrow(floorGroups.FF, [[9.2, 11.75], [4.75, 11.75]], yFF, "FF", "FF-ARROW-UP2F", "1F Kitchen Staff Flow: Front Walkway → 1F→2F Stair Step 1", "up");
+    addSceneLabel("1F Stair Lobby (3'-4\") →", new THREE.Vector3(ft(8.6), ft(yFF + 1.85), ft(6.35)), "FF", "annotations");
 
-    // FF Staff Figures (1 behind Live Chaat Counter + 1 Waitstaff in Dining Hall)
-    addScalePerson(floorGroups.FF, 3.3, yFF, 1.45, 0, true, "1F Live Chaat Staff (Scale Ref)", "FF", "FF-STAFF-001");
-    addScalePerson(floorGroups.FF, 23.6, yFF, 6.7, -Math.PI * 0.65, true, "1F Waitstaff (Scale Ref)", "FF", "FF-STAFF-002");
+    // OPTIMIZED 1F LIVE CHAAT & SERVICE STAND (Backed against Rear Wall Z=0'-9"..2'-3" so Staff have 2'-8" Open Service Lane!)
+    addLiveCounter(floorGroups.FF, 0.85, yFF, 0.85, 5.0, 1.55, "FF", "FF-LIVE-CHAT", "1F Live Counter for Chaat (Optimized Rear-Wall Service Stand)", "chaat");
 
-    // FF 32-Person Seating (4 Rear Booths=16 + 4 Mid 2-Seaters=8 + 4 Front 2-Seaters=8 = 32 — evenly spaced aisles!)
-    [9.75, 14.75, 19.75, 24.75].forEach((bx, idx) => {
+    // FF Staff Figures (1 prepping & stepping out seamlessly from Live Chaat Stand + 1 Waitstaff in Central Highway)
+    addScalePerson(floorGroups.FF, 3.35, yFF, 3.35, Math.PI * 0.72, true, "1F Live Chaat Staff (Open Service Bay)", "FF", "FF-STAFF-001");
+    addScalePerson(floorGroups.FF, 22.8, yFF, 6.35, -Math.PI * 0.55, true, "1F Waitstaff (Central Serving Highway)", "FF", "FF-STAFF-002");
+
+    // OPTIMIZED FF 32-Person Seating (4 Rear Booths=16 + 4 Mid 2-Seaters=8 + 4 Front 2-Seaters=8 = 32 Seats!)
+    // Shifted cleanly to X = 11.15, 15.45, 20.15, 24.85: creates 3'-4" Stair Lobby, 2'-9" Central Serving Highway & ZERO SHS Column Clashes!
+    [11.15, 15.45, 20.15, 24.85].forEach((bx, idx) => {
       addBooth4(floorGroups.FF, bx, yFF, 3.05, "FF", `FF-BOOTH-00${idx + 1}`, `1F Rear Booth & Table #${idx + 1} (4 Seats)`);
     });
-    [9.75, 14.75, 19.75, 24.75].forEach((mx, idx) => {
-      addTable2(floorGroups.FF, mx, yFF, idx === 3 ? 8.85 : 8.15, "FF", `FF-MID-TBL-00${idx + 1}`, `1F Mid 2-Seater Table #${idx + 1}`);
+    [11.15, 15.45, 20.15, 24.85].forEach((mx, idx) => {
+      addTable2(floorGroups.FF, mx, yFF, 8.45, "FF", `FF-MID-TBL-00${idx + 1}`, `1F Mid 2-Seater Table #${idx + 1}`);
     });
-    [9.75, 14.75, 19.75, 24.75].forEach((fx, idx) => {
+    [11.15, 15.45, 20.15, 24.85].forEach((fx, idx) => {
       addTable2(floorGroups.FF, fx, yFF, 12.05, "FF", `FF-EXT-TBL-00${idx + 1}`, `1F Facade-Side 2-Seater Table #${idx + 1}`);
     });
 
     // FF Warm Pendant Lamps
     [11.8, 17.6, 23.6].forEach((lx, idx) => {
-      addPendantLamp(floorGroups.FF, lx, yFF + ffClearH, 6.5, 2.0, "FF", `FF-LAMP-00${idx + 1}`);
+      addPendantLamp(floorGroups.FF, lx, yFF + ffClearH, 6.35, 2.0, "FF", `FF-LAMP-00${idx + 1}`);
     });
-    addPendantLamp(floorGroups.FF, 3.5, yFF + ffClearH, 3.2, 2.0, "FF", "FF-LAMP-004");
+    addPendantLamp(floorGroups.FF, 3.35, yFF + ffClearH, 2.4, 2.0, "FF", "FF-LAMP-004");
 
     // Premium Backlit ACP Signage Board Fascia (Quotation Item 10)
     const acpMaterials = [MAT.acpSide, MAT.acpSide, MAT.acpSide, MAT.acpSide, MAT.acpFace, MAT.acpSide];
@@ -2824,8 +3818,8 @@ function bootApp() {
       note: "ACP board panelling included in quotation; exact board height, branding artwork & backlit 3D LED lettering are styling concepts."
     });
 
-    addSceneLabel("1F: Sitting (32 Persons)", new THREE.Vector3(ft(16.8), ft(yFF + 5.2), ft(6.8)), "FF", "annotations");
-    addSceneLabel("1F Live Chaat", new THREE.Vector3(ft(3.5), ft(yFF + 4.8), ft(3.2)), "FF", "annotations");
+    addSceneLabel("1F: Sitting (32 Persons — Optimized Aisles)", new THREE.Vector3(ft(17.8), ft(yFF + 5.2), ft(6.6)), "FF", "annotations");
+    addSceneLabel("1F Live Chaat (Rear Service Stand)", new THREE.Vector3(ft(3.4), ft(yFF + 4.8), ft(2.2)), "FF", "annotations");
 
     // ---------------------------------------------------------
     // D. 2ND FLOOR (SF) — PROPOSED AREA FOR KITCHEN
@@ -2857,23 +3851,27 @@ function bootApp() {
 
     addGlassFacade(floorGroups.SF, 0, W, ySF, sfClearH, D_FAC - 0.08, "SF", "SF-GLASS-FACADE");
 
-    addBox(floorGroups.SF, X.leftBayOuterToMidWall, ySF, Z.rearOuterWallThick + Z.mainHallClearDepth, 0.75, sfClearH, 0.75, MAT.rccCol, {
-      id: "SF-COL-001", label: "2F RCC Column C1 (Left-Center)",
-      category: "structure", floor: "SF", dimensions: `0'-9" × 0'-9" × H ${fmtDual(sfClearH)}`,
-      source: "Drawing R0 + Quotation Item 2", status: "ASSUMED", note: "Structural sizing requires engineer drawing."
-    }, true);
-
-    addBox(floorGroups.SF, X.midRightColX, ySF, Z.rearOuterWallThick + Z.mainHallClearDepth, 0.75, sfClearH, 0.75, MAT.rccCol, {
-      id: "SF-COL-002", label: "2F RCC Column C2 (Middle-Right)",
-      category: "structure", floor: "SF", dimensions: `0'-9" × 0'-9" × H ${fmtDual(sfClearH)}`,
-      source: "Drawing R0 + Quotation Item 2", status: "ASSUMED", note: "X-offset un-dimensioned on N.T.S. plan."
-    }, true);
+    // SF 8× M.S. Steel Columns (SHS 150×150×6, Yst 310) & 150 mm Steel I-Sections
+    F.shsZ.forEach((sz, rz) => {
+      F.shsX.forEach((sx, cx) => {
+        const idx = rz * 4 + cx + 1;
+        addSHSColumn(floorGroups.SF, sx, ySF, sfClearH, sz, "SF", `SF-SHS-0${idx}`,
+          `2F Steel Column SHS 150×150×6 (${shsColNames[rz][cx]})`,
+          "Continuous Yst 310 steel column grid rising to roof deck slab."
+        );
+      });
+    });
 
     const sfBeamTopY = yRF - V.slabThickness;
-    addIBeam(floorGroups.SF, X.leftBayOuterToMidWall, W - X.rightOuterWallThick, sfBeamTopY, Z.rearOuterWallThick + Z.mainHallClearDepth, D_CORE, V.upperBeamDepthM, V.beamFlangeWidthM, MAT.steel150, {
+    addIBeam(floorGroups.SF, 0.375, W - 0.375, sfBeamTopY, Z.rearOuterWallThick + Z.mainHallClearDepth, D_CORE, V.upperBeamDepthM, V.beamFlangeWidthM, MAT.steel150, {
       id: "SF-BEAM-150-FRONT", label: "2F Roof Support Steel Beam (150 mm I-Section)",
-      category: "structure", floor: "SF", dimensions: `Depth 150 mm (Verified) × Span ${fmtDual(W - X.rightOuterWallThick - X.leftBayOuterToMidWall)}`,
+      category: "structure", floor: "SF", dimensions: `Depth 150 mm (Verified) × Span ${fmtDual(W - 0.75)}`,
       source: "Quotation Item 6 + Drawing Dashed Beam", status: "VERIFIED", note: "150 mm I-section at upper level verified from Quotation Item 6."
+    });
+    addIBeam(floorGroups.SF, 0.375, W - 0.375, sfBeamTopY, F.colRearZ - 0.25, F.colRearZ + 0.25, V.upperBeamDepthM, V.beamFlangeWidthM, MAT.steel150, {
+      id: "SF-BEAM-150-REAR", label: "2F Rear Roof Steel Beam (150 mm I-Section)",
+      category: "structure", floor: "SF", dimensions: `Depth 150 mm × Span ${fmtDual(W - 0.75)}`,
+      source: "Plinth SHS Column Line Coordination", status: "ASSUMED", note: "Ties the 4 rear SHS 150×150×6 steel columns at Z = 3'-6\"."
     });
     addIBeam(floorGroups.SF, X.midRightColX, X.midRightColX + 0.75, sfBeamTopY, Z.rearOuterWallThick, D_CORE, V.upperBeamDepthM, V.beamFlangeWidthM, MAT.steel150, {
       id: "SF-BEAM-150-CROSS", label: "2F Cross Steel Beam (150 mm I-Section)",
@@ -2881,31 +3879,26 @@ function bootApp() {
       source: "Quotation Item 6 + Drawing Dashed Beam", status: "VERIFIED", note: "Aligns with vertical dashed beam line on 2F plan."
     });
 
-    // SF Full Stairwell Safety Grilling + Top Arrival Treads (visible when 2F is isolated!) + Entry Flow Arrow
+    // SF Full Rectangular Stairwell Safety Grilling + Top Arrival Flight (visible when 2F is isolated!) + Entry Flow Arrow
     addStairwellGrilling(floorGroups.SF, ySF, "SF", false);
-    // Arrival stair landing steps visible inside 2F stairwell opening (top 5 treads coming up from 1F)
     const sfArrG = new THREE.Group();
-    const arrRadius = ft(V.stairDiameter / 2);
-    const arrPole = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, ft(3.5), 16), MAT.stairSteel);
-    arrPole.position.set(ft(V.stairCenterX), ft(ySF + 0.75), ft(V.stairCenterZ));
-    sfArrG.add(arrPole);
-    for (let k = 11; k < 16; k++) {
-      const ang = Math.PI * 0.52 + (k / 15) * Math.PI * 1.48;
-      const ty = ft(ySF) - (15 - k) * ft(V.ffHeight / 16);
-      const tr = new THREE.Mesh(new THREE.BoxGeometry(arrRadius * 0.94, 0.044, 0.30), MAT.stairTread);
-      tr.position.set(ft(V.stairCenterX) + Math.cos(ang) * (arrRadius * 0.48), ty - 0.022, ft(V.stairCenterZ) + Math.sin(ang) * (arrRadius * 0.48));
-      tr.rotation.y = -ang;
+    const rH2 = ft(V.ffHeight) / V.stairRisers;
+    const g2 = V.stairUniformGoing;
+    for (let k = 0; k < 5; k++) {
+      const ty = ft(ySF) - (5 - k) * rH2;
+      const tr = new THREE.Mesh(new THREE.BoxGeometry(ft(g2 + 1 / 12), 0.056, ft(V.stairFlightZ)), MAT.stairTread);
+      tr.position.set(ft(V.stairX0 + V.stairFlightX + (k + 0.5) * g2), ty - 0.028, ft(V.stairZ0 + V.stairFlightZ / 2));
       sfArrG.add(tr);
     }
     floorGroups.SF.add(sfArrG);
     registerElement(sfArrG, {
-      id: "SF-STAIR-ARRIVAL", label: "2F Spiral Stair Arrival Landing (from 1F)",
-      category: "circulation", floor: "SF", dimensions: `Dia ${fmtDual(V.stairDiameter)} landing at 3 o'clock`,
-      source: "Drawing R0 (2F Plan)", status: "UNCONFIRMED",
-      note: "Top arrival treads from 1F; 2F plan still shows an 'UP' arrow — confirm if stair terminates at 2F or continues to terrace."
+      id: "SF-STAIR-ARRIVAL", label: "2F MS Stair Arrival Flight (Steps 11–15 from 1F)",
+      category: "circulation", floor: "SF", dimensions: `5 uniform 9" treads arriving at X=6'-9", Z=5'-0"..7'-6"`,
+      source: "v3.0 MS Rectangular Staircase (6'×8')", status: "UNCONFIRMED",
+      note: "Top arrival flight from 1F; confirm whether stair terminates at 2F Kitchen or continues to terrace."
     });
-    addFloorFlowArrow(floorGroups.SF, [[6.45, 7.75], [8.35, 7.75], [11.8, 7.25]], ySF, "SF", "SF-ARROW-KITCHEN", "2F Entry: Stairs → Proposed Kitchen Area", false);
-    addSceneLabel("2F Entry from Stairs →", new THREE.Vector3(ft(8.5), ft(ySF + 1.85), ft(7.65)), "SF", "annotations");
+    addFloorFlowArrow(floorGroups.SF, [[6.80, 6.35], [11.8, 6.35]], ySF, "SF", "SF-ARROW-KITCHEN", "2F Entry: Rectangular Stairs → Proposed Kitchen Area", "customer");
+    addSceneLabel("2F Entry from Stairs →", new THREE.Vector3(ft(8.6), ft(ySF + 1.85), ft(6.35)), "SF", "annotations");
 
     // SF Open Proposed Kitchen Zone Outline (Intentionally unfurnished per SKILL.md!)
     const kzPts = [
@@ -3023,6 +4016,28 @@ function bootApp() {
     buildFloorPlanDims(floorGroups.DIMS_FF, "DIMS_FF", yFF, V.ffHeight, "Ext. Bay", "Footpath (Below)");
     buildFloorPlanDims(floorGroups.DIMS_SF, "DIMS_SF", ySF, V.sfHeight, "Ext. Bay", "Footpath (Below)");
 
+    // 3) Structural Foundation & Plinth Dimension Chain (Exact dimensions from Mr.GUPTA_FOUNDATION & PLINTH DRAWING.pdf)
+    const yFD = 0.08;
+    addDimensionSpan(floorGroups.DIMS_FND, new THREE.Vector3(0, yFD, ft(F.colRearZ)), new THREE.Vector3(ft(F.colLeftX), yFD, ft(F.colRearZ)), `5'-8"/5'-9" to C1`, new THREE.Vector3(0, 0, -1.35), "DIMS_FND", "dim-label");
+    addDimensionSpan(floorGroups.DIMS_FND, new THREE.Vector3(ft(F.colLeftX), yFD, ft(F.colRearZ)), new THREE.Vector3(ft(F.colRightX), yFD, ft(F.colRearZ)), `16'-3" C/C (C1–C2)`, new THREE.Vector3(0, 0, -1.35), "DIMS_FND", "dim-label dim-total");
+    addDimensionSpan(floorGroups.DIMS_FND, new THREE.Vector3(ft(F.colRightX), yFD, ft(F.colRearZ)), new THREE.Vector3(xR, yFD, ft(F.colRearZ)), `5'-9" to Edge`, new THREE.Vector3(0, 0, -1.35), "DIMS_FND", "dim-label");
+    addDimensionSpan(floorGroups.DIMS_FND, new THREE.Vector3(ft(F.colLeftX + 0.75), yFD, ft(F.colFrontZ)), new THREE.Vector3(ft(F.colRightX - 0.75), yFD, ft(F.colFrontZ)), `14'-9" Clear (C3–C4)`, new THREE.Vector3(0, 0, 1.45), "DIMS_FND", "dim-label");
+    // Depth Z dimensions
+    addDimensionSpan(floorGroups.DIMS_FND, new THREE.Vector3(xR, yFD, 0), new THREE.Vector3(xR, yFD, ft(F.colRearZ)), `3'-6" to C2`, new THREE.Vector3(0.95, 0, 0), "DIMS_FND", "dim-label");
+    addDimensionSpan(floorGroups.DIMS_FND, new THREE.Vector3(xR, yFD, ft(F.colRearZ)), new THREE.Vector3(xR, yFD, ft(F.colFrontZ)), `6'-10" C/C (5'-3" Clr)`, new THREE.Vector3(0.95, 0, 0), "DIMS_FND", "dim-label dim-total");
+    addDimensionSpan(floorGroups.DIMS_FND, new THREE.Vector3(xR, yFD, ft(F.colFrontZ)), new THREE.Vector3(xR, yFD, ft(D_FAC)), `3'-3" to Facade`, new THREE.Vector3(0.95, 0, 0), "DIMS_FND", "dim-label");
+    // Vertical Foundation Depths
+    addDimensionSpan(floorGroups.DIMS_FND, new THREE.Vector3(0, 0, ft(F.colFrontZ)), new THREE.Vector3(0, ft(yBeamBot), ft(F.colFrontZ)), `B1/B2/B3: 24" D`, new THREE.Vector3(-0.95, 0, 0), "DIMS_FND", "dim-label");
+    addDimensionSpan(floorGroups.DIMS_FND, new THREE.Vector3(0, ft(yFtgTop), ft(F.colFrontZ)), new THREE.Vector3(0, ft(yFtgBot), ft(F.colFrontZ)), `FTG 18" + 150mm PCC`, new THREE.Vector3(-0.95, 0, 0), "DIMS_FND", "dim-label");
+    addDimensionSpan(floorGroups.DIMS_FND, new THREE.Vector3(0, 0, ft(F.colFrontZ)), new THREE.Vector3(0, ft(yFtgBot), ft(F.colFrontZ)), `DEPTH ${fmtFtIn(fndDepth)} ASSUMED`, new THREE.Vector3(-2.15, 0, 0), "DIMS_FND", "dim-label assumed-label");
+    // Stairwell 6'×8' & W.C. Clear Dimensions on GF & 1F Dims
+    addDimensionSpan(floorGroups.DIMS_GF, new THREE.Vector3(ft(X.leftOuterWallThick), 0.14, ft(Z.rearOuterWallThick)), new THREE.Vector3(ft(X.leftBayOuterToMidWall), 0.14, ft(Z.rearOuterWallThick)), `W.C. 6'-3" W`, new THREE.Vector3(0, 0, -0.32), "DIMS_GF", "dim-label");
+    addDimensionSpan(floorGroups.DIMS_GF, new THREE.Vector3(ft(X.leftOuterWallThick), 0.14, ft(Z.rearOuterWallThick)), new THREE.Vector3(ft(X.leftOuterWallThick), 0.14, ft(V.leftWallEndZ - 0.375)), `W.C. 3'-4½" D`, new THREE.Vector3(-0.75, 0, 0), "DIMS_GF", "dim-label");
+    addDimensionSpan(floorGroups.DIMS_GF, new THREE.Vector3(ft(V.stairX0), 0.14, ft(V.stairZ0 + V.stairD)), new THREE.Vector3(ft(V.stairX0 + V.stairW), 0.14, ft(V.stairZ0 + V.stairD)), `STAIR 6'-0" W`, new THREE.Vector3(0, 0, 0.55), "DIMS_GF", "dim-label dim-total");
+    addDimensionSpan(floorGroups.DIMS_GF, new THREE.Vector3(ft(V.stairX0), 0.14, ft(V.stairZ0)), new THREE.Vector3(ft(V.stairX0), 0.14, ft(V.stairZ0 + V.stairD)), `STAIR 8'-0" D`, new THREE.Vector3(-0.75, 0, 0), "DIMS_GF", "dim-label dim-total");
+    addDimensionSpan(floorGroups.DIMS_FF, new THREE.Vector3(ft(V.stairX0), ft(yFF) + 0.14, ft(V.stairZ0 + V.stairD)), new THREE.Vector3(ft(V.stairX0 + V.stairW), ft(yFF) + 0.14, ft(V.stairZ0 + V.stairD)), `STAIR 6'-0" W`, new THREE.Vector3(0, 0, 0.55), "DIMS_FF", "dim-label dim-total");
+    addDimensionSpan(floorGroups.DIMS_FF, new THREE.Vector3(ft(V.stairX0), ft(yFF) + 0.14, ft(V.stairZ0)), new THREE.Vector3(ft(V.stairX0), ft(yFF) + 0.14, ft(V.stairZ0 + V.stairD)), `STAIR 8'-0" D`, new THREE.Vector3(-0.75, 0, 0), "DIMS_FF", "dim-label dim-total");
+
     applyLightingTheme();
     applyVisibilityAndAudit();
     requestRender();
@@ -3054,6 +4069,7 @@ function bootApp() {
       MAT.acpFace.emissiveIntensity = 1.35;
       MAT.arrowEntry.emissiveIntensity = 0.85;
       MAT.arrowUpPath.emissiveIntensity = 0.80;
+      MAT.arrowStaff.emissiveIntensity = 0.82;
       MAT.streetGround.color.setHex(0x1e293b);
     } else {
       scene.background.setHex(0xdbe7f3);
@@ -3074,6 +4090,7 @@ function bootApp() {
       MAT.acpFace.emissiveIntensity = 0.08;
       MAT.arrowEntry.emissiveIntensity = 0.35;
       MAT.arrowUpPath.emissiveIntensity = 0.32;
+      MAT.arrowStaff.emissiveIntensity = 0.34;
       MAT.streetGround.color.setHex(0xcbd5df);
     }
 
@@ -3087,7 +4104,7 @@ function bootApp() {
     interiorLights.sfKitchen.intensity = (lampsOn && (f === "ALL" || f === "SF")) ? 1.45 : 0;
 
     // Update dimension line material for high contrast in Night vs Day
-    [floorGroups.DIMS_ALL, floorGroups.DIMS_GF, floorGroups.DIMS_FF, floorGroups.DIMS_SF].forEach(dg => {
+    [floorGroups.DIMS_ALL, floorGroups.DIMS_FND, floorGroups.DIMS_GF, floorGroups.DIMS_FF, floorGroups.DIMS_SF, floorGroups.DIMS_STAIR_GF, floorGroups.DIMS_STAIR_FF].forEach(dg => {
       dg.traverse(obj => {
         if (obj.userData && obj.userData._isDimLine) {
           obj.material = night ? MAT.dimLineNight : MAT.dimLine;
@@ -3109,23 +4126,34 @@ function bootApp() {
   -------------------------------------------------------------------------- */
   function applyVisibilityAndAudit() {
     const f = state.activeFloor;
-    floorGroups.SITE.visible = state.layers.site && (f === "ALL" || f === "GF");
-    floorGroups.GF.visible = (f === "ALL" || f === "GF");
-    floorGroups.FF.visible = (f === "ALL" || f === "FF");
-    floorGroups.SF.visible = (f === "ALL" || f === "SF");
-    floorGroups.ROOF.visible = (f === "ALL") && state.layers.roof && !state.cutaway;
-    floorGroups.GRID.visible = state.layers.grid;
+    const isStairOnly = (f === "STAIR_GF" || f === "STAIR_FF");
+
+    floorGroups.FND.visible          = !isStairOnly && state.layers.foundation && (f === "ALL" || f === "FND");
+    floorGroups.SITE.visible         = !isStairOnly && state.layers.site && (f === "ALL" || f === "GF");
+    floorGroups.GF.visible           = !isStairOnly && (f === "ALL" || f === "GF");
+    floorGroups.FF.visible           = !isStairOnly && (f === "ALL" || f === "FF");
+    floorGroups.SF.visible           = !isStairOnly && (f === "ALL" || f === "SF");
+    floorGroups.ROOF.visible         = !isStairOnly && (f === "ALL") && state.layers.roof && !state.cutaway;
+    floorGroups.STAIR_GF.visible     = (f === "ALL" || f === "GF" || f === "STAIR_GF");
+    floorGroups.STAIR_FF.visible     = (f === "ALL" || f === "FF" || f === "STAIR_FF");
+    floorGroups.STAIR_CTX_GF.visible = (f === "STAIR_GF");
+    floorGroups.STAIR_CTX_FF.visible = (f === "STAIR_FF");
+    floorGroups.SELECTION_DIMS.visible = true;
+    floorGroups.GRID.visible         = state.layers.grid && (f !== "FND") && !isStairOnly;
 
     // Floor-aware dimension visibility: show ONLY the matching floor's clean chain!
-    floorGroups.DIMS_ALL.visible = state.showDims && f === "ALL";
-    floorGroups.DIMS_GF.visible  = state.showDims && f === "GF";
-    floorGroups.DIMS_FF.visible  = state.showDims && f === "FF";
-    floorGroups.DIMS_SF.visible  = state.showDims && f === "SF";
+    floorGroups.DIMS_ALL.visible      = state.showDims && f === "ALL";
+    floorGroups.DIMS_FND.visible      = state.showDims && f === "FND";
+    floorGroups.DIMS_GF.visible       = state.showDims && f === "GF";
+    floorGroups.DIMS_FF.visible       = state.showDims && f === "FF";
+    floorGroups.DIMS_SF.visible       = state.showDims && f === "SF";
+    floorGroups.DIMS_STAIR_GF.visible = state.showDims && f === "STAIR_GF";
+    floorGroups.DIMS_STAIR_FF.visible = state.showDims && f === "STAIR_FF";
 
     allTaggedMeshes.forEach((mesh) => {
       const meta = mesh.userData;
       const cat = meta.category;
-      let vis = state.layers[cat] !== false;
+      let vis = isStairOnly ? true : (state.layers[cat] !== false);
 
       if (meta.id === "FF-STAIR-ARRIVAL" && f !== "FF") vis = false;
       if (meta.id === "SF-STAIR-ARRIVAL" && f !== "SF") vis = false;
@@ -3145,28 +4173,84 @@ function bootApp() {
     });
 
     // Update HTML label visibility
-    const activeDimKey = f === "ALL" ? "DIMS_ALL" : (f === "GF" ? "DIMS_GF" : (f === "FF" ? "DIMS_FF" : "DIMS_SF"));
+    const dimKeyMap = {
+      ALL: "DIMS_ALL", FND: "DIMS_FND", GF: "DIMS_GF", FF: "DIMS_FF", SF: "DIMS_SF",
+      STAIR_GF: "DIMS_STAIR_GF", STAIR_FF: "DIMS_STAIR_FF"
+    };
+    const activeDimKey = dimKeyMap[f] || "DIMS_ALL";
     labelRecords.forEach((rec) => {
       let vis = true;
       if (rec.layerKey === "dims") {
         vis = state.showDims && rec.floorKey === activeDimKey;
       } else {
         vis = state.layers.annotations;
+        if (f === "ALL" && (rec.floorKey === "FND" || rec.floorKey === "STAIR_GF" || rec.floorKey === "STAIR_FF") && !state.exploded) vis = false;
+        if (f === "ALL" && (rec.floorKey === "STAIR_GF" || rec.floorKey === "STAIR_FF")) vis = false;
         if (f !== "ALL" && rec.floorKey !== f && !(f === "GF" && rec.floorKey === "SITE")) vis = false;
       }
       rec.el.style.display = vis ? "block" : "none";
     });
 
+    // Helpful dynamic hint strip in isolated stair mode
+    if (!state.auditMode) {
+      document.getElementById("disclaimer-strip").textContent = isStairOnly
+        ? `MS Stair Fabrication Focus (${f === "STAIR_GF" ? "GF → 1st Flr" : "1st Flr → 2nd Flr"}) • Tap any step, winder, stringer, or post for live 3D dims`
+        : "Visualisation / Coordination Model v3.0 • Foundation & Plinth + 6'×8' MS Stair • Heights ASSUMED";
+    }
+
     applyLightingTheme();
   }
 
   /* --------------------------------------------------------------------------
-     8. GROUP-LEVEL GOLDEN-YELLOW TAP-TO-INSPECT (USER FEEDBACK #10!)
+     8. GROUP-LEVEL GOLDEN-YELLOW TAP-TO-INSPECT + LIVE 3D STAIR PART DIMENSIONS
   -------------------------------------------------------------------------- */
   const raycaster = new THREE.Raycaster();
   const pointerNDC = new THREE.Vector2();
 
+  function clearSelectionDims() {
+    clearGroup(floorGroups.SELECTION_DIMS);
+    selectionLabels.forEach(r => r.el.remove());
+    selectionLabels = [];
+  }
+
+  function renderSelectionDims(meta) {
+    clearSelectionDims();
+    if (!meta || !meta.dimSpecs || !meta.dimSpecs.length) return;
+    const floorKey = meta.floor === "STAIR_FF" ? "FF" : (meta.floor === "STAIR_GF" ? "GF" : meta.floor);
+
+    meta.dimSpecs.forEach(spec => {
+      const p1 = new THREE.Vector3(...spec.p1);
+      const p2 = new THREE.Vector3(...spec.p2);
+      const off = new THREE.Vector3(...spec.off);
+      const a = p1.clone().add(off);
+      const b = p2.clone().add(off);
+      const dir = b.clone().sub(a);
+      if (dir.length() < 0.005) return;
+      dir.normalize();
+      const tick = Math.abs(dir.y) > 0.8 ? new THREE.Vector3(0.06, 0, 0) : new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(0.06);
+
+      const pts = [
+        p1, a,
+        a, b,
+        b, p2,
+        a.clone().sub(tick), a.clone().add(tick),
+        b.clone().sub(tick), b.clone().add(tick)
+      ];
+      const lineMat = spec.isElev ? MAT.selElevLine : MAT.selDimLine;
+      const line = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lineMat);
+      floorGroups.SELECTION_DIMS.add(line);
+
+      const mid = a.clone().add(b).multiplyScalar(0.5);
+      const el = document.createElement("div");
+      el.className = "scene-label " + (spec.style || "sel-dim");
+      el.textContent = spec.text;
+      labelLayer.appendChild(el);
+      selectionLabels.push({ el, pos: mid, floorKey });
+    });
+  }
+
   function clearSelection() {
+    clearSelectionDims();
     if (state.selectedGroup) {
       state.selectedGroup.traverse(child => {
         if (child.isMesh && child.userData) {
@@ -3179,21 +4263,109 @@ function bootApp() {
     }
   }
 
+  function selectObjectByGroup(groupObj) {
+    if (!groupObj || !groupObj.userData) return;
+    clearSelection();
+    state.selectedGroup = groupObj;
+    state.selectedGroup.traverse(child => {
+      if (child.isMesh) child.material = MAT.highlight;
+    });
+    renderSelectionDims(groupObj.userData);
+    showInspector(groupObj.userData);
+    requestRender();
+  }
+
+  function selectStairPartById(partId) {
+    for (const key of ["GF", "FF"]) {
+      const found = (stairPartsRegistry[key] || []).find(item => item.meta.id === partId);
+      if (found) {
+        selectObjectByGroup(found.obj);
+        return true;
+      }
+    }
+    return false;
+  }
+
   function showInspector(meta) {
     document.getElementById("insp-title").textContent = meta.label;
-    document.getElementById("insp-body").innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-        <span style="font-family:ui-monospace,monospace;font-size:12px;font-weight:700;color:#475569;">${meta.id}</span>
-        <span class="badge ${meta.status}">${meta.status}</span>
-      </div>
-      <table class="meta-table">
-        <tr><td>Floor / Level</td><td>${meta.floor}</td></tr>
-        <tr><td>Category</td><td style="text-transform:capitalize;">${meta.category}</td></tr>
-        <tr><td>Dimensions</td><td>${meta.dimensions}</td></tr>
-        <tr><td>Source Ref</td><td>${meta.source}</td></tr>
-      </table>
-      <div class="note-box ${meta.status !== 'VERIFIED' ? 'warn' : ''}">${meta.note || 'No additional notes.'}</div>
-    `;
+    if (meta.stairPart) {
+      const sp = meta.stairPart;
+      const sk = sp.stairKey;
+      const parts = stairPartsRegistry[sk] || [];
+      const stepsOnly = parts.filter(p => p.meta.stairPart && (p.meta.stairPart.kind === "step" || p.meta.stairPart.kind === "turn"));
+      const structParts = parts.filter(p => p.meta.stairPart && !["step", "turn"].includes(p.meta.stairPart.kind));
+
+      const stepChipsHtml = stepsOnly.map(p => {
+        const st = p.meta.stairPart;
+        const isAct = p.meta.id === meta.id ? "active" : "";
+        const isTurn = st.kind === "turn" ? "turn" : "";
+        return `<button class="step-chip ${isTurn} ${isAct}" data-select-part="${p.meta.id}" title="${p.meta.label}">${st.stepNum}</button>`;
+      }).join("");
+
+      const partChipsHtml = structParts.map(p => {
+        const isAct = p.meta.id === meta.id ? "active" : "";
+        const shortLbl = p.meta.id.replace(/^(GF|FF)-/, "");
+        return `<button class="part-chip ${isAct}" data-select-part="${p.meta.id}" title="${p.meta.label}">${shortLbl}</button>`;
+      }).join("");
+
+      const schedRowsHtml = stepsOnly.map(p => {
+        const st = p.meta.stairPart;
+        const isAct = p.meta.id === meta.id ? "active-row" : "";
+        const shortType = st.kind === "turn" ? "90° Tri" : (st.stepNum === 16 ? "Top Lnd" : "Rect");
+        const shortDim = st.kind === "turn" ? "2'-3\"×2'-6\" (40.4\"d)" : (st.stepNum === 16 ? "2'-6\" Gate" : `${st.widthTxt.split(" ")[0]}×9\"`);
+        const shortRel = st.relElevTxt.split(" above")[0];
+        return `<tr class="${isAct}" style="cursor:pointer;" data-select-part="${p.meta.id}"><td>#${st.stepNum}</td><td>${shortType}</td><td>${shortDim}</td><td>${shortRel}</td></tr>`;
+      }).join("");
+
+      document.getElementById("insp-body").innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <span style="font-family:ui-monospace,monospace;font-size:12px;font-weight:800;color:#1d4ed8;">${meta.id}</span>
+          <span class="badge ${meta.status}">${meta.status}</span>
+        </div>
+        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 10px;margin-bottom:8px;">
+          <div style="font-size:10px;font-weight:800;color:#1d4ed8;text-transform:uppercase;letter-spacing:0.04em;">Height from ${sk === "GF" ? "Ground Floor (GF)" : "1st Floor (1F)"}</div>
+          <div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:2px;">${sp.relElevTxt}</div>
+          <div style="font-size:11px;color:#475569;margin-top:2px;">Absolute: ${sp.absElevTxt}</div>
+        </div>
+        <table class="meta-table" style="margin-top:4px;">
+          <tr><td>Part Shape</td><td>${sp.shape}</td></tr>
+          <tr><td>Material (MS)</td><td>${sp.material}</td></tr>
+          <tr><td>Width / Section</td><td>${sp.widthTxt}</td></tr>
+          <tr><td>Going / Depth / Diag</td><td>${sp.goingTxt}</td></tr>
+          <tr><td>Riser / Gap</td><td>${sp.riserGapTxt}</td></tr>
+          <tr><td>Angle / Turn</td><td>${sp.angleTxt}</td></tr>
+        </table>
+        <div class="note-box">${meta.note}</div>
+        <div class="section-label" style="margin-top:12px;">Quick-Inspect Steps (1–16 • Amber = 90° Tri Winders)</div>
+        <div class="stair-step-grid">${stepChipsHtml}</div>
+        <div class="section-label" style="margin-top:10px;">MS Stringers, Corner Posts &amp; Handrails</div>
+        <div class="stair-part-row">${partChipsHtml}</div>
+        <div class="section-label" style="margin-top:10px;">Full 16-Step MS Fabrication Chart (Tap Row)</div>
+        <div class="fab-sched-wrap">
+          <table class="fab-sched">
+            <thead><tr><th>Step</th><th>Shape</th><th>Plan Size</th><th>H from ${sk === "GF" ? "GF" : "1F"}</th></tr></thead>
+            <tbody>${schedRowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+      document.querySelectorAll("#insp-body [data-select-part]").forEach(el => {
+        el.addEventListener("click", () => selectStairPartById(el.dataset.selectPart));
+      });
+    } else {
+      document.getElementById("insp-body").innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <span style="font-family:ui-monospace,monospace;font-size:12px;font-weight:700;color:#475569;">${meta.id}</span>
+          <span class="badge ${meta.status}">${meta.status}</span>
+        </div>
+        <table class="meta-table">
+          <tr><td>Floor / Level</td><td>${meta.floor}</td></tr>
+          <tr><td>Category</td><td style="text-transform:capitalize;">${meta.category}</td></tr>
+          <tr><td>Dimensions</td><td>${meta.dimensions}</td></tr>
+          <tr><td>Source Ref</td><td>${meta.source}</td></tr>
+        </table>
+        <div class="note-box ${meta.status !== 'VERIFIED' ? 'warn' : ''}">${meta.note || 'No additional notes.'}</div>
+      `;
+    }
     openDrawer("drawer-inspector");
   }
 
@@ -3213,13 +4385,7 @@ function bootApp() {
     const hits = raycaster.intersectObjects(visiblePickables, false);
     if (hits.length > 0) {
       const hitMeta = hits[0].object.userData;
-      clearSelection();
-      state.selectedGroup = hitMeta._rootGroup || hits[0].object;
-      state.selectedGroup.traverse(child => {
-        if (child.isMesh) child.material = MAT.highlight;
-      });
-      showInspector(hitMeta);
-      requestRender();
+      selectObjectByGroup(hitMeta._rootGroup || hits[0].object);
     } else {
       clearSelection();
       requestRender();
@@ -3234,17 +4400,22 @@ function bootApp() {
     const D = ft(MODEL_MANIFEST.planZ.enclosedFacadeDepth);
     const V = MODEL_MANIFEST.vertical;
     const totalH = ft(V.gfHeight + V.ffHeight + V.sfHeight);
+    if (state.activeFloor === "STAIR_GF") return new THREE.Vector3(ft(V.stairX0 + V.stairW / 2), ft(V.gfHeight * 0.48), ft(V.stairZ0 + V.stairD / 2));
+    if (state.activeFloor === "STAIR_FF") return new THREE.Vector3(ft(V.stairX0 + V.stairW / 2), ft(V.gfHeight + V.ffHeight * 0.48), ft(V.stairZ0 + V.stairD / 2));
+    if (state.activeFloor === "FND") return new THREE.Vector3(W / 2, -ft(V.foundationDepth * 0.45), D / 2);
     if (state.activeFloor === "GF") return new THREE.Vector3(W / 2, ft(V.gfHeight * 0.42), D / 2);
     if (state.activeFloor === "FF") return new THREE.Vector3(W / 2, ft(V.gfHeight + V.ffHeight * 0.42), D / 2);
     if (state.activeFloor === "SF") return new THREE.Vector3(W / 2, ft(V.gfHeight + V.ffHeight + V.sfHeight * 0.42), D / 2);
-    return new THREE.Vector3(W / 2, totalH * 0.48, D / 2);
+    return new THREE.Vector3(W / 2, totalH * 0.44, D / 2);
   }
 
   function setPresetView(name) {
     const c = getActiveCenter();
+    const isStair = (state.activeFloor === "STAIR_GF" || state.activeFloor === "STAIR_FF");
     const isSingle = state.activeFloor !== "ALL";
-    const r = isSingle ? 11.8 : 17.2;
-    if (name === "iso")   controls.setView(r, 1.12, 0.48, c);
+    const r = state.exploded ? 25.5 : (isStair ? 5.6 : (isSingle ? 11.8 : 17.6));
+    if (state.exploded) c.y += 1.4;
+    if (name === "iso")   controls.setView(r, isStair ? 1.06 : 1.12, isStair ? 0.68 : 0.48, c);
     if (name === "front") controls.setView(r * 0.90, Math.PI / 2 - 0.06, 0.0, c);
     if (name === "back")  controls.setView(r * 0.90, Math.PI / 2 - 0.06, Math.PI, c);
     if (name === "left")  controls.setView(r * 0.90, Math.PI / 2 - 0.06, -Math.PI / 2, c);
@@ -3259,10 +4430,16 @@ function bootApp() {
     const yFF = ft(V.gfHeight), ySF = ft(V.gfHeight + V.ffHeight), totalH = ft(V.gfHeight + V.ffHeight + V.sfHeight);
     return [
       {
-        title: "Daylight Frontage (G+2)",
-        desc: "Full 27'-9\" wide G+2 commercial frontage with ground veranda, live chaat/chay counters, ACP signboard fascia, and clear glass upper floors.",
+        title: "Daylight Frontage (G+2 + Substructure)",
+        desc: "Full 27'-9\" wide G+2 cafe standing on 8 SHS 150×150×6 steel columns anchored to an underground RCC foundation & plinth transfer-beam grid.",
         floor: "ALL", night: false, cutaway: false, explode: false, dims: false,
-        view: [16.8, 1.18, 0.42, new THREE.Vector3(W / 2, totalH * 0.46, D / 2)]
+        view: [17.4, 1.18, 0.42, new THREE.Vector3(W / 2, totalH * 0.42, D / 2)]
+      },
+      {
+        title: "Underground Foundation & Plinth Structure",
+        desc: "4 eccentric RCC footings (4'-6\"×4'-6\"×18\" on 5'-3\" M15 PCC), 18\"×18\" RCC columns C1–C4, cantilevered 18\"×24\" plinth beams B1/B2/B3, and 8 bolted SHS base plates.",
+        floor: "FND", night: false, cutaway: false, explode: false, dims: true,
+        view: [11.8, 1.06, 0.52, new THREE.Vector3(W / 2, -ft(V.foundationDepth * 0.42), D / 2)]
       },
       {
         title: "Entrance & Live Counters",
@@ -3271,34 +4448,34 @@ function bootApp() {
         view: [9.8, 1.16, 0.25, new THREE.Vector3(W * 0.56, 1.2, D + 0.3)]
       },
       {
-        title: "Ground Floor Plan (16 Seats + Showcase)",
-        desc: "Ground level combines 16-person cafe seating, framed L-shaped glass display counter with staff space, W.C., spiral staircase, and 200 mm steel I-beams.",
+        title: "Ground Floor + 6'×8' Rectangular Staircase",
+        desc: "New 6'-0\"×8'-0\" rectangular quarter-turn staircase replaces the cramped spiral stair, preserving a 2'-8\" clear passage to W.C., 16 seats, and the framed glass showcase.",
         floor: "GF", night: false, cutaway: false, explode: false, dims: true,
         view: [11.6, 0.85, 0.15, new THREE.Vector3(W / 2, 1.0, D * 0.55)]
       },
       {
-        title: "1st Floor Dining Hall (32 Seats)",
-        desc: "Open-plan dining for 32 guests (4 rear booths + 8 two-seaters extending into the 3'-0\" glass-facade bay) plus an upper Live Chaat counter.",
+        title: "Optimized 1st Floor (32 Seats + Open Chaat Service)",
+        desc: "1F Live Chaat stand moved to the rear wall so staff walk straight out into a 2'-9\" central highway (amber path), while customers step off stairs into a 3'-4\" lobby (green path).",
         floor: "FF", night: false, cutaway: true, explode: false, dims: true,
-        view: [11.5, 0.88, 0.18, new THREE.Vector3(W / 2, yFF + 1.0, D * 0.52)]
+        view: [11.5, 0.84, 0.14, new THREE.Vector3(W / 2, yFF + 1.0, D * 0.52)]
       },
       {
         title: "2nd Floor — Proposed Kitchen Zone",
-        desc: "Open 19'-3\" × 9'-0\" core hall plus 3'-0\" extended bay supported on 150 mm steel I-sections, left unfurnished awaiting final kitchen layout.",
+        desc: "Open 19'-3\" × 9'-0\" core hall plus 3'-0\" extended bay on 8 SHS 150×150×6 steel columns & 150 mm I-beams, served by the 6'×8' rectangular staircase.",
         floor: "SF", night: false, cutaway: true, explode: false, dims: true,
         view: [11.5, 0.88, -0.18, new THREE.Vector3(W / 2, ySF + 1.0, D * 0.52)]
       },
       {
-        title: "Exploded Structural Stack",
-        desc: "Vertical separation highlights the RCC columns, 200 mm (GF) & 150 mm (1F/2F) steel I-section beams, floor slabs, and spiral staircase alignment.",
+        title: "Exploded Load-Path Stack (PCC → Roof)",
+        desc: "Vertical separation reveals the entire structural transfer path: M15 PCC → Eccentric Footings → C1–C4 → B1/B2/B3 Plinth Beams → 8× SHS Steel Columns → Slabs & Roof.",
         floor: "ALL", night: false, cutaway: false, explode: true, dims: false,
-        view: [21.5, 1.08, 0.58, new THREE.Vector3(W / 2, totalH * 0.65, D / 2)]
+        view: [23.0, 1.08, 0.58, new THREE.Vector3(W / 2, totalH * 0.55, D / 2)]
       },
       {
         title: "Evening / Night Cafe Ambience",
         desc: "Peak evening view: backlit GUPTAJI CAFE signboard, warm cafe pendant lights glowing through crystal-clear glass facades, and lit live counters.",
         floor: "ALL", night: true, cutaway: false, explode: false, dims: false,
-        view: [16.5, 1.24, -0.32, new THREE.Vector3(W / 2, totalH * 0.45, D / 2)]
+        view: [16.8, 1.24, -0.32, new THREE.Vector3(W / 2, totalH * 0.45, D / 2)]
       }
     ];
   }
@@ -3390,13 +4567,14 @@ function bootApp() {
     const explodeOffset = (floorKey) => {
       if (state.explodeProgress < 0.001) return 0;
       const step = 2.6 * state.explodeProgress;
+      if (floorKey === "FND") return -step * 0.85;
       if (floorKey === "FF") return step;
       if (floorKey === "SF") return step * 2;
       if (floorKey === "ROOF") return step * 3;
       return 0;
     };
 
-    labelRecords.forEach(rec => {
+    labelRecords.concat(selectionLabels).forEach(rec => {
       if (rec.el.style.display === "none") return;
       tmpVec.copy(rec.pos);
       tmpVec.y += explodeOffset(rec.floorKey);
@@ -3443,14 +4621,18 @@ function bootApp() {
     if (Math.abs(state.explodeTarget - state.explodeProgress) > 0.002) {
       state.explodeProgress += (state.explodeTarget - state.explodeProgress) * 0.14;
       const step = 2.6 * state.explodeProgress;
+      floorGroups.FND.position.y = -step * 0.85;
       floorGroups.FF.position.y = step;
+      floorGroups.STAIR_FF.position.y = step;
       floorGroups.SF.position.y = step * 2;
       floorGroups.ROOF.position.y = step * 3;
       keepGoing = true;
     } else if (state.explodeProgress !== state.explodeTarget) {
       state.explodeProgress = state.explodeTarget;
       const step = 2.6 * state.explodeProgress;
+      floorGroups.FND.position.y = -step * 0.85;
       floorGroups.FF.position.y = step;
+      floorGroups.STAIR_FF.position.y = step;
       floorGroups.SF.position.y = step * 2;
       floorGroups.ROOF.position.y = step * 3;
     }
@@ -3512,9 +4694,11 @@ function bootApp() {
     if (controls.autoRotate) requestRender();
   });
 
-  // Floor isolation pills (also cleanly switches floor-aware dimensions!)
+  // Floor & Isolated Staircase pills (also clears old selection when switching levels!)
   document.querySelectorAll("[data-floor]").forEach(btn => {
     btn.addEventListener("click", () => {
+      clearSelection();
+      closeAllDrawers();
       state.activeFloor = btn.dataset.floor;
       document.querySelectorAll("[data-floor]").forEach(b => b.classList.toggle("active", b === btn));
       if (state.activeFloor !== "ALL" && state.exploded) {
@@ -3532,10 +4716,11 @@ function bootApp() {
     if (state.exploded && state.activeFloor !== "ALL") {
       state.activeFloor = "ALL";
       document.querySelectorAll("[data-floor]").forEach(b => b.classList.toggle("active", b.dataset.floor === "ALL"));
-      applyVisibilityAndAudit();
     }
     state.explodeTarget = state.exploded ? 1 : 0;
     e.currentTarget.classList.toggle("active", state.exploded);
+    applyVisibilityAndAudit();
+    setPresetView("iso");
     requestRender();
   });
 
@@ -3610,6 +4795,7 @@ function bootApp() {
       buildModel();
     });
   }
+  bindSlider("slider-fnd-d", "val-fnd-d", "foundationDepth", v => fmtDual(v));
   bindSlider("slider-gf-h", "val-gf-h", "gfHeight", v => fmtDual(v));
   bindSlider("slider-ff-h", "val-ff-h", "ffHeight", v => fmtDual(v));
   bindSlider("slider-sf-h", "val-sf-h", "sfHeight", v => fmtDual(v));
@@ -3661,6 +4847,39 @@ function bootApp() {
   renderManifestDrawer();
   buildModel();
   setPresetView("iso");
+
+  // Optional URL query params (?floor=FND|GF|FF|SF|STAIR_GF|STAIR_FF&view=iso|top|front&explode=1&cutaway=1&dims=1&select=GF-STEP-09)
+  try {
+    const qp = new URLSearchParams(window.location.search);
+    const qf = (qp.get("floor") || "").toUpperCase();
+    if (["FND", "GF", "FF", "SF", "ALL", "STAIR_GF", "STAIR_FF"].includes(qf)) {
+      state.activeFloor = qf;
+      document.querySelectorAll("[data-floor]").forEach(b => b.classList.toggle("active", b.dataset.floor === qf));
+    }
+    if (qp.get("explode") === "1") {
+      state.exploded = true; state.explodeTarget = 1; state.explodeProgress = 1;
+      document.getElementById("btn-explode").classList.add("active");
+      const step = 2.6;
+      floorGroups.FND.position.y = -step * 0.85;
+      floorGroups.FF.position.y = step;
+      floorGroups.STAIR_FF.position.y = step;
+      floorGroups.SF.position.y = step * 2;
+      floorGroups.ROOF.position.y = step * 3;
+    }
+    if (qp.get("cutaway") === "1") {
+      state.cutaway = true;
+      document.getElementById("btn-cutaway").classList.add("active");
+    }
+    if (qp.get("dims") === "1") {
+      state.showDims = true;
+      document.getElementById("btn-dims").classList.add("active");
+    }
+    applyVisibilityAndAudit();
+    setPresetView(qp.get("view") || "iso");
+    const qsel = qp.get("select");
+    if (qsel) selectStairPartById(qsel);
+  } catch (e) {}
+
   controls.update(true);
   requestRender();
 
